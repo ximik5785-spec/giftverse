@@ -68,6 +68,9 @@ CDEF.forEach(([k,cat,t,s,f,k1,k2,pat],i)=>{const items=ITEMS.filter(f).sort((a,b
  CASES.push({k,cat,t,s,items,k1,k2,pat,lay:'L'+(i%3),cover:cov})});
 const CBY=Object.fromEntries(CASES.map(x=>[x.k,x]));
 const casesWith=id=>CASES.filter(x=>x.items.some(i=>i.id===id));
+/* site settings (admin panel). Odds shown on the site are always computed from these same values. */
+const CFG_KEY='giftverse_cfg',CFG_DEF={caseRTP:.9,upEdge:.96,upMax:80,gar:.04,contractRTP:.9,minesEdge:.96,freeNft:.002};
+const CFG=Object.assign({},CFG_DEF,(()=>{try{return JSON.parse(localStorage.getItem(CFG_KEY))||{}}catch(e){return{}}})());
 /* economy & state */
 const KEY='giftverse3_state';
 const ft=n=>{n=+n||0;return n>=1000?fmt(Math.round(n)):n>=100?n.toFixed(0):n>=10?n.toFixed(1).replace('.',','):n.toFixed(2).replace('.',',')};
@@ -174,9 +177,9 @@ const pctf=p=>{const v=p*100;return(v>=1?v.toFixed(1):v>=.1?v.toFixed(2):v.toFix
 const starPrize=n=>({id:'star'+n,star:n,collection:n+' ★',name:n===1?'1 звезда':n+' звезды',model:{file:STARURL,name:'Telegram Stars'},tier:'uncommon',b1:'#ffb800',b2:'#5a3a00',v:n*STAR_RATE,img:STARURL});
 function prizeCard(o,i){const s=o.it;return`<div class="it rv tier-uncommon" style="--d:${i*.03}s;--tc:#ffb800"><div class="in cut"><div class="im" style="background:radial-gradient(circle,#5a3a00,#120c02);display:grid;place-items:center"><img src="${STARURL}" alt="" style="width:62%;height:62%;object-fit:contain"><span class="odd">${pctf(o.p)}%</span></div><div class="bd"><div class="c">Telegram Stars</div><h4>${esc(s.name)}</h4><div class="vl">${s.star} ★ на баланс</div></div></div></div>`}
 (function(){const nft=['toybear','signetring','diamondring','bondedring'].map(c=>ITEMS.filter(i=>i.col===c).sort((a,b)=>a.v-b.v)[0]).filter(Boolean);
- const pr=[{it:starPrize(1),p:.70},{it:starPrize(2),p:.298}].concat(nft.map(i=>({it:i,p:.002/nft.length})));
+ const pr=[{it:starPrize(1),p:.7*(1-CFG.freeNft)/.998},{it:starPrize(2),p:.298*(1-CFG.freeNft)/.998}].concat(nft.map(i=>({it:i,p:CFG.freeNft/nft.length})));
  const fc={k:'free',cat:'free',t:'Free Case',s:'Бесплатно раз в 24 часа: звёзды и очень редкое NFT',items:nft,prizes:pr,free:true,price:0,k1:'#c6ff3d',k2:'#1a2a05',pat:'rays',lay:'L0',cover:nft.slice(0,3)};
- CASES.forEach(x=>{const s=x.items.reduce((a,i)=>a+1/i.v,0);x.price=Math.max(.1,Math.round(x.items.length/s/0.9*100)/100)});
+ CASES.forEach(x=>{const s=x.items.reduce((a,i)=>a+1/i.v,0);x.price=Math.max(.1,Math.round(x.items.length/s/CFG.caseRTP*100)/100)});
  CASES.unshift(fc);CBY.free=fc;CATS.unshift(['free','Бесплатный','кейс','#c6ff3d'])})();
 const freeLeft=()=>Math.max(0,(S.d.freeAt||0)+FREE_CD-Date.now());
 const hms=ms=>{const s=Math.ceil(ms/1000);return[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':')};
@@ -273,7 +276,7 @@ function exhibition(s){const its=s.items.map(u=>S.d.inv.find(e=>e.u===u)).filter
 const _im=P.inventory.mount;P.inventory.mount=()=>{const r=_im();const b=$('#sellSel');if(b)b.onclick=()=>{if(!invSel.size)return toast('Сначала выберите предметы');const sum=[...invSel].reduce((a,u)=>{const e=S.d.inv.find(x=>x.u===u);return a+(e?IT(e).v:0)},0);const m=modal(`<h3>Продать ${invSel.size} предметов?</h3><p class="s">Вы получите ${ft(sum)} демо-TON по минимальным ценам Fragment.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-g btn-s" data-close>Отмена</button><button class="btn btn-a btn-s" id="ok">Продать</button></div>`);$('#ok',m).onclick=()=>{sellEntries([...invSel]);invSel.clear();m.close();render(true)}};return r};
 /* upgrade (SkinBro-style): up to 6 gifts + optional demo-TON as the stake, a pricier target,
    multipliers x1.75–x25, chance = 96% × stake / target (max 80%); after a win, 4% chance of the free "Гарант" x2 chain */
-let upFast=false,upSel=[],upT=null,upQ='',upAdd=0,upBusy=false,upMin='',upMax='',upSort='asc';const EDGE=.96,MAXC=80,UPMAX=6,GAR=.04,MULTS=[1.75,2,3,5,10,25];
+let upFast=false,upSel=[],upT=null,upQ='',upAdd=0,upBusy=false,upMin='',upMax='',upSort='asc';const EDGE=CFG.upEdge,MAXC=CFG.upMax,UPMAX=6,GAR=CFG.gar,MULTS=[1.75,2,3,5,10,25];
 function chanceOf(a,b){const av=typeof a==='number'?a:a.v;return Math.min(MAXC,Math.max(.1,EDGE*av/b.v*100))}
 function nearestV(want,minV){let best=null;ITEMS.forEach(i=>{if(i.v<=minV)return;if(!best||Math.abs(Math.log(i.v/want))<Math.abs(Math.log(best.v/want)))best=i});return best}
 function flash(k){const f=document.createElement('div');f.className='flash'+(k==='lose'?' lose':'');document.body.append(f);setTimeout(()=>f.remove(),1000)}
@@ -365,7 +368,7 @@ const ladderMount=()=>{
 P.upgrade=()=>upMode==='ladder'?ladderPage():upTargetPage();
 P.upgrade.mount=()=>{$$('[data-um]').forEach(b=>b.onclick=()=>{if(ldBusy||upBusy)return;upMode=b.dataset.um;SND.click();render(true)});return upMode==='ladder'?ladderMount():upTargetMount()};
 /* contract box: put 3–10 gifts in, the box closes, one random NFT drops. Expected value = 90% of the inputs. */
-const CMIN=3,CMAX=10,CEV=.9;let ctSel=[],ctBusy=false;
+const CMIN=3,CMAX=10,CEV=CFG.contractRTP;let ctSel=[],ctBusy=false;
 function ctPool(V){const pool=ITEMS.filter(i=>i.v>=V*.2&&i.v<=V*5);if(pool.length<5)return null;
  const ev=a=>{let sw=0,sv=0;pool.forEach(i=>{const w=Math.pow(i.v,-a);sw+=w;sv+=w*i.v});return sv/sw};
  let lo=-8,hi=10;for(let k=0;k<60;k++){const m=(lo+hi)/2;if(ev(m)>CEV*V)lo=m;else hi=m}const a=(lo+hi)/2;
@@ -373,7 +376,7 @@ function ctPool(V){const pool=ITEMS.filter(i=>i.v>=V*.2&&i.v<=V*5);if(pool.lengt
 P.contract=()=>{ctSel=ctSel.filter(u=>S.d.inv.some(e=>e.u===u));const its=ctSel.map(u=>IT(S.d.inv.find(e=>e.u===u)));const V=its.reduce((a,i)=>a+i.v,0);const ok=its.length>=CMIN;
  const od=ok?ctPool(V):null;const ev=od?od.reduce((a,o)=>a+o.p*o.it.v,0):0;const pw=od?od.filter(o=>o.it.v>V).reduce((a,o)=>a+o.p,0):0;
  const thumbs=its.map((it,i)=>`<div class="ctth cut" data-u="${ctSel[i]}" style="--tc:${TC(it.tier)};--i:${i}"><img src="${it.img}" alt=""><b>${ft(it.v)}</b><button class="tgx" title="Убрать">${I.x}</button></div>`).join('');
- return`<div class="wrap">${ph('Контракт','Контракт <em>на удачу</em>','Положите в бокс от 3 до 10 подарков. Бокс закроется, и из него выпадет одно случайное NFT: дороже вложенного — окуп, дешевле — слив. Все положенные подарки сгорают. Средний возврат — 90% от вложенного.')}
+ return`<div class="wrap">${ph('Контракт','Контракт <em>на удачу</em>','Положите в бокс от 3 до 10 подарков. Бокс закроется, и из него выпадет одно случайное NFT: дороже вложенного — окуп, дешевле — слив. Все положенные подарки сгорают. Средний возврат — ${Math.round(CFG.contractRTP*100)}% от вложенного.')}
  <div class="ctwrap"><div class="ctstage cut" id="ctStage"><div class="ctglow"></div>
   <div class="ctbox ${its.length?'':'idle'}" id="ctBox"><div class="ctlid"></div><div class="ctbody"><span>GIFT<em>BOX</em></span><i></i></div><div class="ctdrop" id="ctDrop"></div></div>
   <div class="ctin" id="ctIn">${thumbs||`<p class="mut">Бокс пуст. Добавьте подарки из инвентаря.</p>`}</div>
@@ -458,7 +461,7 @@ P.profile.mount=()=>{setTimeout(()=>$$('.bar .t i').forEach(i=>i.style.width=i.d
    Multiplier after k safe cells = 0.96 × Π (25−i)/(25−m−i) — fair odds minus a 4% house edge. */
 const MN_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="14" r="6.5"/><path d="M15.5 9.5l2-2M17 6l1-1M19 8l1-.5M14.5 4.5l.5 1.5"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/></svg>';
 let mn={bet:1,m:3,g:null,busy:false};
-const mnMult=(m,k)=>{let x=.96;for(let i=0;i<k;i++)x*=(25-i)/(25-m-i);return x};
+const mnMult=(m,k)=>{let x=CFG.minesEdge;for(let i=0;i<k;i++)x*=(25-i)/(25-m-i);return x};
 const mnGem=i=>ITEMS[(i*37+(mn.g?mn.g.seed:0))%ITEMS.length];
 P.mines=()=>{const g=mn.g,k=g?g.open.length:0,m=g?g.m:mn.m,live=g&&!g.over;const cur=live&&k?g.bet*mnMult(m,k):0,nx=mnMult(m,k+(live?1:1)),safe=(25-m-k)/(25-k)*100;
  const ladder=Array.from({length:Math.min(25-m,15)},(_,i)=>`<div class="mnl ${g&&k>=i+1?'on':''} ${live&&k===i?'next':''}"><b>×${mnMult(m,i+1).toFixed(2).replace('.',',')}</b><small>${i+1}</small></div>`).join('');
@@ -471,7 +474,7 @@ P.mines=()=>{const g=mn.g,k=g?g.open.length:0,m=g?g.m:mn.m,live=g&&!g.over;const
   <div class="mnchips">${[1,3,5,10,24].map(x=>`<button class="chip ${m===x?'on':''}" data-mm="${x}" ${live?'disabled':''}>${x}</button>`).join('')}</div>
   <div class="mnstats"><div><span>Следующая клетка</span><b>×${nx.toFixed(2).replace('.',',')}</b></div><div><span>Шанс безопасной</span><b>${pctf(safe/100)}%</b></div><div><span>Текущий выигрыш</span><b class="acid">${live&&k?ft(cur)+' TON':'—'}</b></div></div>
   ${live?`<button class="btn btn-a" id="mnCash" style="width:100%" ${k?'':'disabled'}>${TONI} Забрать ${k?ft(cur)+' TON':''}</button>`:`<button class="btn btn-a" id="mnGo" style="width:100%">${MN_ICON} Играть за ${ft(g&&!live?mn.bet:mn.bet)} TON</button>`}
-  <p class="mut" style="font-size:11px;margin-top:8px">Баланс: ${ft(S.d.ton)} демо-TON. Множитель = 0,96 × честные шансы, то есть преимущество сайта 4%.</p>
+  <p class="mut" style="font-size:11px;margin-top:8px">Баланс: ${ft(S.d.ton)} демо-TON. Множитель = ${String(CFG.minesEdge).replace(".",",")} × честные шансы.</p>
   ${g&&g.over?`<div class="mnres ${g.win?'win':'lose'}">${g.win?`Выигрыш ${ft(g.win)} TON · ×${(g.win/g.bet).toFixed(2).replace('.',',')}`:`Мина! Ставка ${ft(g.bet)} TON сгорела`}</div>`:''}</div>
  <div><div class="mngrid" id="mnGrid">${Array.from({length:25},(_,i)=>cell(i)).join('')}</div><div class="mnladder">${ladder}</div></div></div></div>`};
 P.mines.mount=()=>{const bi=$('#mnBet');if(bi)bi.onchange=()=>{mn.bet=Math.max(.1,Math.round((parseFloat(bi.value)||0)*100)/100);render(true)};
@@ -497,6 +500,34 @@ P.withdraw=()=>{const its=S.d.inv.map(IT),val=its.reduce((a,i)=>a+i.v,0),av=BYID
  ${its.length?`<button class="btn btn-v" id="wsell" style="margin-top:12px">${TONI} Продать всё за ${ft(val)} демо-TON</button>`:''}</section></div>`};
 P.withdraw.mount=()=>{const x=$('#wxst');if(x)x.onclick=()=>{const t=S.d.stars*STAR_RATE;S.d.stars=0;addTon(t);S.log('xst',null,ft(t)+' TON');toast(`Обменяно на ${ft(t)} демо-TON`);render(true)};
  const w=$('#wsell');if(w)w.onclick=()=>{const m=modal(`<h3>Продать все предметы?</h3><p class="s">${S.d.inv.length} предметов → ${ft(S.d.inv.reduce((a,e)=>a+IT(e).v,0))} демо-TON.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-g btn-s" data-close>Отмена</button><button class="btn btn-a btn-s" id="ok">Продать</button></div>`);$('#ok',m).onclick=()=>{sellEntries(S.d.inv.map(e=>e.u));m.close();render(true)}}};
+/* admin panel — this browser only (static site, no server, no other users) */
+const ADM_KEY='giftverse_admin_pin';let admOk=false;
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+P.admin=()=>{if(!admOk){const has=!!localStorage.getItem(ADM_KEY);return`<div class="wrap">${ph('Админ','Админ-<em>панель</em>',has?'Введите PIN.':'Первый вход: придумайте PIN для этого браузера.')}<div class="pan cut" style="max-width:420px"><input class="inp" id="admPin" type="password" placeholder="PIN" autocomplete="off"><button class="btn btn-a" id="admEnter" style="width:100%;margin-top:10px">${has?'Войти':'Сохранить PIN и войти'}</button><p class="mut" style="font-size:11px;margin-top:8px">PIN хранится в этом браузере и защищает только от случайных нажатий — это не настоящая защита.</p></div></div>`}
+ const L=lvlInfo(),its=S.d.inv.map(IT),num=(id,v,st='0.01')=>`<input class="inp" id="${id}" type="number" step="${st}" value="${v}">`;
+ const setRow=(k,lab,mul,suf,hint)=>`<div class="admrow"><label>${lab}<small>${hint}</small></label><div><input class="inp" data-cfg="${k}" data-mul="${mul}" type="number" step="0.01" value="${+(CFG[k]*mul).toFixed(3)}"><span>${suf}</span></div></div>`;
+ return`<div class="wrap">${ph('Админ','Админ-<em>панель</em>','Управление демо-аккаунтом и настройками этого браузера.')}
+ <div class="note cut">${I.info}<span>Сайт статический: данные пользователей хранятся у каждого в его браузере, поэтому здесь виден и управляется только аккаунт этого браузера. Настройки шансов меняют реальные шансы и одновременно всё, что показывается на сайте.</span></div>
+ <div class="g2"><div class="pan cut"><h3>Аккаунт этого браузера</h3><div class="admstats"><div><span>Ник</span><b>${esc(S.d.nick)}</b></div><div><span>Демо-TON</span><b>${ft(S.d.ton)}</b></div><div><span>Звёзды</span><b>${fmt(S.d.stars)}</b></div><div><span>Black Pass</span><b>ур. ${L.L} · ${S.d.bp.pts} очк.</b></div><div><span>Предметов</span><b>${its.length} · ${ft(its.reduce((a,i)=>a+i.v,0))} TON</b></div><div><span>Кейсов открыто</span><b>${S.d.st.open}</b></div><div><span>Апгрейды</span><b>${S.d.st.upgWin}/${S.d.st.upg}</b></div><div><span>Контракты в плюс</span><b>${S.d.st.craftWin}/${S.d.st.craft}</b></div></div></div>
+ <div class="pan cut"><h3>Выдать</h3><div class="admrow"><label>Демо-TON</label><div>${num('aTon',10)}<button class="btn btn-a btn-s" id="gTon">Выдать</button></div></div>
+ <div class="admrow"><label>Звёзды</label><div>${num('aStars',100,'1')}<button class="btn btn-a btn-s" id="gStars">Выдать</button></div></div>
+ <div class="admrow"><label>Уровень Black Pass<small>0–30, награды остаются невыданными</small></label><div>${num('aLvl',L.L,'1')}<button class="btn btn-a btn-s" id="gLvl">Установить</button></div></div>
+ <div class="admrow"><label>Дроп из кейса<small>случайный предмет по шансам кейса, без списания</small></label><div><select class="inp" id="aCase">${CASES.filter(c=>!c.free).map(c=>`<option value="${c.k}">${esc(c.t)} · ${ft(c.price)} TON</option>`).join('')}</select><button class="btn btn-a btn-s" id="gCase">Выдать</button></div></div>
+ <div class="admrow"><label>Конкретный предмет</label><div><input class="inp" id="aItemQ" placeholder="Поиск: plushpepe-3, Toy Bear…" list="admItems"><datalist id="admItems">${ITEMS.map(i=>`<option value="${i.id}">${esc(i.name)} · ${ft(i.v)} TON</option>`).join('')}</datalist><button class="btn btn-a btn-s" id="gItem">Выдать</button></div></div></div></div>
+ <div class="pan cut" style="margin-top:10px"><h3>Шансы и экономика</h3><p class="mut" style="font-size:12px;margin-bottom:8px">Применяются ко всем действиям в этом браузере и сразу отражаются в показанных шансах и ценах. После сохранения страница перезагрузится.</p>
+  ${setRow('caseRTP','Возврат кейсов',100,'%','цена кейса = ожидание / возврат')}${setRow('upEdge','Апгрейд: коэффициент шанса',100,'%','шанс = коэффициент × ставка / цель')}${setRow('upMax','Апгрейд: максимальный шанс',1,'%','')}${setRow('gar','Гарант: доля белой зоны',100,'%','ширина зелёной середины')}${setRow('contractRTP','Возврат контракта',100,'%','ожидание выпадения')}${setRow('minesEdge','Мины: коэффициент множителя',100,'%','множитель = коэфф. × честные шансы')}${setRow('freeNft','Бесплатный кейс: шанс NFT',100,'%','суммарно на все NFT')}
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-a btn-s" id="cfgSave">Сохранить</button><button class="btn btn-g btn-s" id="cfgReset">Вернуть по умолчанию</button><button class="btn btn-g btn-s" id="admOut">Выйти</button></div></div>
+ <div class="pan cut" style="margin-top:10px"><h3>Действия аккаунта</h3><div class="hist">${S.d.hist.slice(0,40).map(h=>`<div class="hr"><span class="d">${I.star}</span><span>${esc(h.type)}${BYID[h.id]?' · '+esc(BYID[h.id].name):''}${h.extra?' · <span class="mut">'+esc(h.extra)+'</span>':''}</span><time>${new Date(h.t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</time></div>`).join('')}</div></div></div>`};
+P.admin.mount=()=>{const en=$('#admEnter');if(en){const go=async()=>{const v=$('#admPin').value.trim();if(v.length<4)return toast('PIN — минимум 4 символа');const h=await sha('gv:'+v),cur=localStorage.getItem(ADM_KEY);if(!cur){localStorage.setItem(ADM_KEY,h);admOk=true}else if(cur===h)admOk=true;else return toast('Неверный PIN');render(true)};en.onclick=go;$('#admPin').onkeydown=e=>{if(e.key==='Enter')go()};return}
+ const v=id=>parseFloat($(id).value)||0,log=t=>{S.log('admin',null,t);toast('Админ: '+t);render(true)};
+ $('#gTon').onclick=()=>{const a=v('#aTon');addTon(a);log(`выдано ${ft(a)} демо-TON`)};
+ $('#gStars').onclick=()=>{const a=Math.round(v('#aStars'));S.d.stars=Math.max(0,S.d.stars+a);S.save();log(`выдано ${a} ★`)};
+ $('#gLvl').onclick=()=>{const L=Math.max(0,Math.min(30,Math.round(v('#aLvl'))));S.d.bp.pts=L*100;S.d.bp.lc=S.d.bp.lc.filter(x=>x<=L);S.save();log(`уровень Black Pass = ${L}`)};
+ $('#gCase').onclick=()=>{const x=CBY[$('#aCase').value];const it=pickW(odds(x));addInv(it.id,'case:'+x.k);log(`дроп из ${x.t}: ${it.name}`)};
+ $('#gItem').onclick=()=>{const q=$('#aItemQ').value.trim().toLowerCase();const it=BYID[q]||ITEMS.find(i=>i.name.toLowerCase().includes(q));if(!it)return toast('Предмет не найден');addInv(it.id,'admin');log(`выдан ${it.name}`)};
+ $('#cfgSave').onclick=()=>{const o={};$$('[data-cfg]').forEach(i=>{o[i.dataset.cfg]=(parseFloat(i.value)||0)/ +i.dataset.mul});if(o.caseRTP<=0||o.contractRTP<=0||o.upEdge<=0||o.minesEdge<=0)return toast('Значения должны быть больше нуля');o.freeNft=Math.min(.5,Math.max(0,o.freeNft));localStorage.setItem(CFG_KEY,JSON.stringify(o));S.log('admin',null,'настройки шансов изменены');location.reload()};
+ $('#cfgReset').onclick=()=>{localStorage.removeItem(CFG_KEY);S.log('admin',null,'настройки по умолчанию');location.reload()};
+ $('#admOut').onclick=()=>{admOk=false;render(true)}};
 /* backdrops & symbols */
 P.attrs=()=>{const bd=new Map(),sy=new Map();ITEMS.forEach(it=>{const b=bd.get(it.backdrop.name)||{n:it.backdrop.name,c:[it.b1,it.b2],cols:new Set(),pct:[]};b.cols.add(it.collection);b.pct.push(it.backdrop.pct);bd.set(b.n,b);const k=it.symbol.file,y=sy.get(k)||{n:it.symbol.name,f:k,cols:new Set(),pct:it.symbol.pct,it};y.cols.add(it.collection);sy.set(k,y)});
  const B=[...bd.values()].sort((a,b)=>hsl(a.c[0])[0]-hsl(b.c[0])[0]),Y=[...sy.values()].sort((a,b)=>a.n.localeCompare(b.n));
@@ -514,7 +545,7 @@ P.sources.mount=()=>{$('#verify').onclick=async()=>{const urls=[...new Set(ITEMS
  await Promise.all(urls.map(u=>new Promise(r=>{const im=new Image();im.onload=()=>{ok++;r()};im.onerror=()=>{bad.push(u);r()};im.src=u})));$('#vout').innerHTML=`Загружено ${ok} из ${urls.length}. Ошибок: ${bad.length}${bad.length?'<br>'+bad.map(esc).join('<br>'):''}`}};
 P.nf=()=>`<div class="wrap"><div class="empty cut" style="margin-top:40px"><h3>Страница не найдена</h3><a class="btn btn-a" href="#/">К кейсам</a></div></div>`;
 /* router */
-const R=[[/^\/?$/,'cases',P.cases],[/^\/case\/(\w+)$/,'cases',P.case],[/^\/upgrade$/,'upgrade',P.upgrade],[/^\/contract$/,'contract',P.contract],[/^\/craft$/,'contract',P.contract],[/^\/mines$/,'mines',P.mines],[/^\/withdraw$/,'',P.withdraw],[/^\/battles$/,'mines',P.mines],[/^\/pass$/,'pass',P.pass],[/^\/inventory$/,'',P.inventory],[/^\/profile$/,'',P.profile],[/^\/gift\/([\w-]+)$/,'',P.gift],[/^\/base$/,'',P.base],[/^\/sources$/,'',P.sources],[/^\/attrs$/,'',P.attrs],[/^\/(contracts|challenges|free)$/,'cases',P.cases]];
+const R=[[/^\/?$/,'cases',P.cases],[/^\/case\/(\w+)$/,'cases',P.case],[/^\/upgrade$/,'upgrade',P.upgrade],[/^\/contract$/,'contract',P.contract],[/^\/craft$/,'contract',P.contract],[/^\/mines$/,'mines',P.mines],[/^\/admin$/,'',P.admin],[/^\/withdraw$/,'',P.withdraw],[/^\/battles$/,'mines',P.mines],[/^\/pass$/,'pass',P.pass],[/^\/inventory$/,'',P.inventory],[/^\/profile$/,'',P.profile],[/^\/gift\/([\w-]+)$/,'',P.gift],[/^\/base$/,'',P.base],[/^\/sources$/,'',P.sources],[/^\/attrs$/,'',P.attrs],[/^\/(contracts|challenges|free)$/,'cases',P.cases]];
 let clean=null,first=true;
 function render(soft){const raw=location.hash.slice(1)||'/';if(raw.startsWith('case-grid'))return;const[path,qs]=raw.split('?');const q=Object.fromEntries(new URLSearchParams(qs||''));const r=R.find(x=>x[0].test(path))||[/^$/,'',P.nf];const arg=(path.match(r[0])||[])[1];const fn=r[2];const v=$('#view');
  const go=()=>{if(clean)clean();clean=null;tip.classList.remove('show');v.innerHTML=fn(arg??q,q);v.classList.remove('leave','enter');void v.offsetWidth;if(!soft)v.classList.add('enter');clean=(fn.mount&&fn.mount(q,arg))||null;reveal(v);if(soft)$$('.rv',v).forEach(e=>e.classList.add('in'));$$('#links a').forEach(a=>a.classList.toggle('on',a.dataset.r===r[1]));$('#links').classList.remove('open');updateNav()};
