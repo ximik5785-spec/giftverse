@@ -616,3 +616,13 @@ footer h5{font-family:var(--fh);font-weight:400;font-size:11px;letter-spacing:.2
 .admstats{display:grid;grid-template-columns:1fr 1fr;gap:6px}.admstats div{padding:9px 11px;background:var(--p2)}.admstats span{display:block;font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}.admstats b{font-family:var(--fh);font-weight:400}
 .admrow{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.admrow label{font-size:13px}.admrow label small{display:block;font-size:10.5px;color:var(--mut)}
 .admrow>div{display:flex;gap:6px;align-items:center}.admrow .inp{height:36px;min-width:0;flex:1}.admrow span{font-size:12px;color:var(--mut)}
+
+/* promo codes */
+.promo{--c:10px;margin-top:16px;padding:14px;background:var(--bg);border:1px solid var(--line2)}
+.promo-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:12px}
+.promo-h b{font-weight:400;font-size:14px;text-transform:uppercase}
+.promo-on{color:var(--acid);font-family:var(--fh);letter-spacing:.04em}
+.promo-f{display:flex;gap:8px}.promo-f .inp{flex:1;min-width:0;height:36px;text-transform:uppercase;letter-spacing:.08em}
+.dep .btn{flex-direction:column;gap:0;line-height:1.1}.dep-bon{display:block;font-size:10px;color:var(--acid);letter-spacing:.02em}
+@media(max-width:1380px){.wallet .promo-b{display:inline-flex}}
+@media(max-width:1100px){.wallet .promo-b{display:none}}

@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>GIFTVERSE · Админ-панель</title><link rel="stylesheet" href="../assets/fonts.css?v=15"><link rel="stylesheet" href="../styles.css?v=15">
+<title>GIFTVERSE · Админ-панель</title><link rel="stylesheet" href="../assets/fonts.css?v=15"><link rel="stylesheet" href="../styles.css?v=16">
 <style>
 body{background:#05060a}.adm{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
 .side{background:#0b0d13;border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
@@ -17,13 +17,15 @@ body{background:#05060a}.adm{display:grid;grid-template-columns:240px 1fr;min-he
 .res button{--c:10px;text-align:left;background:var(--p2);padding:6px;border:1px solid transparent}.res button:hover{border-color:var(--acid)}.res img{width:100%;aspect-ratio:1;object-fit:cover}.res b{display:block;font-size:11.5px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.res small{color:var(--acid);font-family:var(--fh);font-size:11px}
 textarea.inp{height:160px;padding:10px;font-family:var(--fm);font-size:11px;resize:vertical}
 .gate{max-width:420px;margin:12vh auto;padding:26px;background:var(--p1);border:1px solid var(--line2)}
-@media(max-width:860px){.adm{grid-template-columns:1fr}.side{position:relative;height:auto}.kp{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr}}
+.ptbl .pr{display:grid;grid-template-columns:150px 1fr auto auto auto;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}.ptbl .pr>b{font-family:var(--fh);font-weight:400;font-size:15px;color:var(--acid);letter-spacing:.05em;word-break:break-all}.ptbl .pa{display:flex;gap:6px}
+#pCode{text-transform:uppercase;letter-spacing:.06em}
+@media(max-width:860px){.ptbl .pr{grid-template-columns:1fr}.adm{grid-template-columns:1fr}.side{position:relative;height:auto}.kp{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr}}
 </style></head><body><div id="app"></div><div id="toasts"></div>
 <script src="../data.js?v=15"></script>
 <script>
 (()=>{'use strict';
 const D=window.GV_DATA,ITEMS=D.items,BYID=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
-const KEY='giftverse3_state',CFG_KEY='giftverse_cfg',ADM_KEY='giftverse_admin_pin';
+const KEY='giftverse3_state',CFG_KEY='giftverse_cfg',PROMO_KEY='giftverse_promos',ADM_KEY='giftverse_admin_pin';
 const CFG_DEF={caseRTP:.9,upEdge:.96,upMax:80,gar:.04,contractRTP:.9,minesEdge:.96,freeNft:.002};
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -33,12 +35,13 @@ const DEF={nick:'Collector',avatar:null,ton:10,stars:0,inv:[],sets:[],cur:null,h
 const load=()=>{let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}return d};
 let S=load();const cfg=()=>Object.assign({},CFG_DEF,(()=>{try{return JSON.parse(localStorage.getItem(CFG_KEY))||{}}catch(e){return{}}})());
 const save=()=>{localStorage.setItem(KEY,JSON.stringify(S))};
+const promos=()=>{try{const a=JSON.parse(localStorage.getItem(PROMO_KEY));return Array.isArray(a)?a:[]}catch(e){return[]}};const savePromos=P=>localStorage.setItem(PROMO_KEY,JSON.stringify(P));
 const IT=e=>{const b=BYID[e.id];if(!b)return null;return e.cr?Object.assign({},b,{v:e.cr.v,img:e.cimg||b.img,name:b.collection+' #'+(e.cr.num||b.num)+' · crafted'}):b};
 function toast(m){const el=document.createElement('div');el.className='toast cut';el.innerHTML=`<span>${m}</span>`;$('#toasts').append(el);setTimeout(()=>el.remove(),2600)}
 function log(t){S.hist.unshift({t:Date.now(),type:'admin',extra:t});S.hist=S.hist.slice(0,400);save();toast('Готово: '+t);render()}
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 let ok=false,page='overview',q='',dq='';
-const NAV=[['overview','Обзор'],['grant','Выдача'],['inv','Инвентарь'],['odds','Шансы'],['hist','История'],['data','Данные']];
+const NAV=[['overview','Обзор'],['grant','Выдача'],['inv','Инвентарь'],['odds','Шансы'],['promo','Промокоды'],['hist','История'],['data','Данные']];
 const addInv=(id,src)=>{const e={u:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),id,src,t:Date.now()};S.inv.unshift(e);S.hist.unshift({t:Date.now(),type:'get',id,extra:src});save();return e};
 function pages(){const st=S;const its=st.inv.map(IT).filter(Boolean),val=its.reduce((a,i)=>a+i.v,0),L=Math.min(30,Math.floor(st.bp.pts/100)),C=cfg();
  if(page==='overview')return`<h1>Обзор <em>аккаунта</em></h1><p class="sub">Аккаунт GIFTVERSE в этом браузере. Изменения сразу видны на открытом сайте.</p>
@@ -59,6 +62,17 @@ function pages(){const st=S;const its=st.inv.map(IT).filter(Boolean),val=its.red
   return`<h1>Шансы и экономика</h1><p class="sub">Меняют реальные шансы на сайте в этом браузере. Сайт всегда показывает игроку проценты по этим же настройкам.</p><div class="pan cut">
   ${row('caseRTP','Возврат кейсов',100,'%','цена кейса = ожидаемая стоимость / возврат')}${row('upEdge','Апгрейд: коэффициент',100,'%','шанс = коэффициент × ставка / цель')}${row('upMax','Апгрейд: максимум шанса',1,'%','')}${row('gar','Гарант: доля белой зоны',100,'%','ширина зелёной середины')}${row('contractRTP','Возврат контракта',100,'%','ожидаемая стоимость выпадения')}${row('minesEdge','Мины: коэффициент',100,'%','множитель = коэфф. × честные шансы')}${row('freeNft','Бесплатный кейс: шанс NFT',100,'%','суммарно на все NFT')}
   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-a btn-s" id="cfgSave">Сохранить</button><button class="btn btn-g btn-s" id="cfgReset">По умолчанию</button></div></div>`}
+ if(page==='promo'){const P=promos(),now=Date.now();const desc=p=>p.type==='ton'?`+${ft(p.val)} демо-TON сразу`:`+${ft(p.val)}% к пополнению`;
+  const stat=p=>p.off?'<span style="color:#ff5a6a">выключен</span>':p.exp&&now>p.exp?'<span class="mut">истёк</span>':p.max&&(p.used||0)>=p.max?'<span class="mut">исчерпан</span>':'<span style="color:var(--acid)">активен</span>';
+  return`<h1>Промо<em>коды</em></h1><p class="sub">Игрок вводит код на сайте: кнопка «Промокод» рядом с «Пополнить» или поле в окне пополнения. Работает в этом браузере, как и остальные настройки панели.</p><div class="pan cut"><h3>Новый промокод</h3>
+  <div class="row"><label>Код<small>латиница, цифры, - и _; 3–24 символа</small></label><div><input class="inp" id="pCode" maxlength="24" placeholder="GIFT15"><button class="btn btn-g btn-s" id="pGen">Случайный</button></div></div>
+  <div class="row"><label>Тип</label><div><select class="inp" id="pType"><option value="dep">На пополнение: бонус % к сумме пополнения</option><option value="ton">На TON: демо-TON сразу на баланс</option></select></div></div>
+  <div class="row"><label id="pValL">Бонус к пополнению<small>сколько процентов добавить к следующему пополнению</small></label><div><input class="inp" id="pVal" type="number" step="0.1" min="0.1" value="15"><span class="u" id="pUnit">%</span></div></div>
+  <div class="row"><label>Лимит активаций<small>0 — без лимита; один аккаунт активирует код один раз</small></label><div><input class="inp" id="pMax" type="number" min="0" step="1" value="0"></div></div>
+  <div class="row"><label>Действует до<small>пусто — бессрочно</small></label><div><input class="inp" id="pExp" type="date"></div></div>
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-a btn-s" id="pAdd">Создать промокод</button></div></div>
+  <div class="pan cut" style="margin-top:10px"><h3>Все промокоды · ${P.length}</h3>${P.length?`<div class="ptbl">${P.map(p=>`<div class="pr"><b>${esc(p.code)}</b><span>${desc(p)}<br><small class="mut">${p.used||0}${p.max?' / '+p.max:''} активаций${p.exp?' · до '+new Date(p.exp).toLocaleDateString('ru-RU'):''}</small></span>${stat(p)}<span></span><span class="pa"><button class="btn btn-g btn-s" data-pcp="${esc(p.code)}">Копировать</button><button class="btn btn-g btn-s" data-ptg="${esc(p.code)}">${p.off?'Включить':'Выключить'}</button><button class="btn btn-d btn-s" data-pdel="${esc(p.code)}">Удалить</button></span></div>`).join('')}</div>`:'<p class="mut">Промокодов пока нет</p>'}
+  <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn btn-g btn-s" id="pRstMe">Сбросить мои активации</button><span class="mut" style="font-size:11px">чтобы заново проверить коды на аккаунте этого браузера${st.promo?' · сейчас активен бонус '+esc(st.promo.code)+' +'+ft(st.promo.pct)+'%':''}</span></div></div>`}
  if(page==='hist')return`<h1>История</h1><p class="sub">Последние ${Math.min(150,st.hist.length)} действий.</p><div class="pan cut"><div class="hist" style="max-height:none">${st.hist.slice(0,150).map(h=>`<div class="hr"><span class="d">•</span><span><b>${esc(h.type)}</b>${BYID[h.id]?' · '+esc(BYID[h.id].name):''}${h.extra?' · <span class="mut">'+esc(h.extra)+'</span>':''}</span><time>${new Date(h.t).toLocaleString('ru-RU')}</time></div>`).join('')}</div></div>`;
  if(page==='data')return`<h1>Данные</h1><p class="sub">Резервная копия аккаунта, перенос в другой браузер и сброс.</p><div class="pan cut"><h3>Экспорт</h3><textarea class="inp" readonly id="exp">${esc(JSON.stringify(st))}</textarea><button class="btn btn-g btn-s" id="cpy" style="margin-top:8px">Скопировать</button></div>
   <div class="pan cut" style="margin-top:10px"><h3>Импорт</h3><textarea class="inp" id="imp" placeholder="Вставьте JSON аккаунта"></textarea><button class="btn btn-a btn-s" id="doImp" style="margin-top:8px">Импортировать</button></div>
@@ -81,11 +95,22 @@ function bind(){const v=id=>parseFloat(($(id)||{}).value)||0;
  on('#clrInv',()=>{if(!confirm('Очистить весь инвентарь?'))return;S.inv=[];(S.sets||[]).forEach(s=>s.items=[]);log('инвентарь очищен')});
  on('#cfgSave',()=>{const o={};$$('[data-cfg]').forEach(i=>o[i.dataset.cfg]=(parseFloat(i.value)||0)/ +i.dataset.mul);if(['caseRTP','contractRTP','upEdge','minesEdge'].some(k=>o[k]<=0))return toast('Значения должны быть больше нуля');o.freeNft=Math.min(.5,Math.max(0,o.freeNft));localStorage.setItem(CFG_KEY,JSON.stringify(o));log('настройки шансов сохранены')});
  on('#cfgReset',()=>{localStorage.removeItem(CFG_KEY);log('настройки по умолчанию')});
+ const pt=$('#pType');if(pt)pt.onchange=()=>{const t=pt.value==='ton';$('#pValL').innerHTML=t?'Сумма демо-TON<small>сколько TON начислить сразу при вводе кода</small>':'Бонус к пополнению<small>сколько процентов добавить к следующему пополнению</small>';$('#pUnit').textContent=t?'TON':'%';$('#pVal').value=t?'10':'15'};
+ on('#pGen',()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='GV';for(let i=0;i<6;i++)s+=A[Math.floor(rnd()*A.length)];$('#pCode').value=s});
+ on('#pAdd',()=>{const code=$('#pCode').value.trim().toUpperCase(),type=$('#pType').value,val=parseFloat($('#pVal').value),max=Math.max(0,Math.round(parseFloat($('#pMax').value)||0)),ed=$('#pExp').value;
+  if(!/^[A-Z0-9_-]{3,24}$/.test(code))return toast('Код: 3–24 символа, латиница, цифры, - и _');
+  if(!(val>0))return toast('Значение должно быть больше нуля');if(type==='dep'&&val>1000)return toast('Бонус не больше 1000%');
+  const P=promos();if(P.some(p=>p.code===code))return toast('Такой код уже есть');
+  P.unshift({code,type,val:+val.toFixed(4),max,used:0,exp:ed?new Date(ed+'T23:59:59').getTime():0,off:false,t:Date.now()});savePromos(P);log(`промокод ${code} создан`)});
+ $$('[data-ptg]').forEach(b=>b.onclick=()=>{const P=promos(),p=P.find(x=>x.code===b.dataset.ptg);if(!p)return;p.off=!p.off;savePromos(P);log(`промокод ${p.code} ${p.off?'выключен':'включён'}`)});
+ $$('[data-pdel]').forEach(b=>b.onclick=()=>{const c=b.dataset.pdel;if(!confirm('Удалить промокод '+c+'?'))return;savePromos(promos().filter(x=>x.code!==c));log(`промокод ${c} удалён`)});
+ $$('[data-pcp]').forEach(b=>b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(b.dataset.pcp);toast('Скопировано')});
+ on('#pRstMe',()=>{S.pu=[];S.promo=null;log('активации промокодов сброшены')});
  on('#cpy',()=>{navigator.clipboard&&navigator.clipboard.writeText($('#exp').value);toast('Скопировано')});
  on('#doImp',()=>{try{const d=JSON.parse($('#imp').value);if(!d||!Array.isArray(d.inv))throw 0;localStorage.setItem(KEY,JSON.stringify(d));toast('Импортировано');render()}catch(e){toast('Неверный JSON')}});
  on('#rst',()=>{if(!confirm('Сбросить аккаунт этого браузера?'))return;localStorage.removeItem(KEY);S=null;toast('Аккаунт сброшен');render()});
  on('#pinRst',()=>{localStorage.removeItem(ADM_KEY);ok=false;render()})}
-addEventListener('hashchange',()=>{page=(location.hash.slice(1)||'overview');render()});addEventListener('storage',e=>{if(e.key===KEY)render()});
+addEventListener('hashchange',()=>{page=(location.hash.slice(1)||'overview');render()});addEventListener('storage',e=>{if(e.key===KEY||(e.key===PROMO_KEY&&page==='promo'))render()});
 page=location.hash.slice(1)||'overview';render();
 })();
 </script></body></html>
