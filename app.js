@@ -205,7 +205,7 @@ function prizeCard(o,i){const s=o.it;return`<div class="it rv tier-uncommon" sty
  CASES.forEach(x=>{const s=x.items.reduce((a,i)=>a+1/i.v,0);x.price=Math.max(.1,Math.round(x.items.length/s/CFG.caseRTP*100)/100)});
  CASES.unshift(fc);CBY.free=fc;CATS.unshift(['free','Бесплатный','кейс','#c6ff3d'])})();
 /* referral case: cheap NFTs, 1 opening per 5 invited friends */
-const REF_NEED=5,SITE_URL='https://ximik5785-spec.github.io/giftverse/',TG_BOT='';/* TG_BOT: username бота без @, для ссылок t.me/<bot>?startapp=ref_CODE */
+const REF_NEED=5,SITE_URL='https://ximik5785-spec.github.io/giftverse/',TG_BOT='milkeys_app_bot';/* TG_BOT: username бота без @, для ссылок t.me/<bot>?startapp=ref_CODE */
 (function(){const best={};ITEMS.forEach(i=>{if(!best[i.col]||i.v<best[i.col].v)best[i.col]=i});const items=Object.values(best).sort((a,b)=>a.v-b.v).slice(0,12);
  const rc={k:'ref',cat:'ref',t:'Referral Case',s:`Дешёвые NFT за ${REF_NEED} приглашённых друзей`,items,ref:true,price:0,k1:'#ff9d2e',k2:'#3a1a00',pat:'stripes',lay:'L1',cover:items.slice(0,3)};
  CASES.splice(1,0,rc);CBY.ref=rc;CATS.splice(1,0,['ref','Реферальный','кейс','#ff9d2e'])})();
