@@ -558,3 +558,15 @@ footer h5{font-family:var(--fh);font-weight:400;font-size:11px;letter-spacing:.2
 .ctrow{display:grid;grid-template-columns:36px 1fr auto auto;gap:8px;align-items:center;padding:5px;font-size:12px;border-left:2px solid #ff5a6a;background:rgba(255,90,106,.05)}
 .ctrow.win{border-color:var(--acid);background:rgba(198,255,61,.05)}.ctrow img{width:36px;height:36px;object-fit:cover}.ctrow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ctrow b{font-family:var(--fh);font-weight:400}.ctrow em{font-style:normal;font-family:var(--fm);color:var(--mut);font-size:11px;min-width:44px;text-align:right}
 @media(max-width:1000px){.ctwrap{grid-template-columns:1fr}.ctstats{grid-template-columns:repeat(2,1fr)}}
+
+.stgrid{display:grid;grid-template-columns:repeat(3,72px);gap:6px;justify-content:center;margin:24px 0 10px}
+.stth{--c:8px;position:relative;width:72px;height:72px;background:var(--p2);border-bottom:3px solid var(--tc,var(--line2))}
+.stth img{width:100%;height:100%;object-fit:cover}.stth b{position:absolute;left:2px;bottom:2px;font-family:var(--fh);font-weight:400;font-size:10px;padding:1px 4px;background:rgba(0,0,0,.75);color:var(--acid)}
+.stth .tgx{width:20px;height:20px;right:2px;top:2px}
+.stth.add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px dashed var(--line2);color:var(--mut)}.stth.add:hover{border-color:var(--acid);color:var(--acid)}.stth.add svg{width:20px}.stth.add small{font-size:10px}
+.addton{width:100%;max-width:280px;text-align:left}.addton label{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--mut);margin-bottom:4px}
+.addton>div{display:flex;gap:4px}.addton .inp{height:32px;padding:0 8px;flex:1;min-width:0}.addton .chip{height:32px}.addton small{display:block;font-size:10.5px;margin-top:3px}
+.garnote{font-size:10px;font-family:var(--fh);letter-spacing:.06em;color:#ffcf4a;margin-top:10px;text-align:center}
+.garbox{display:none;margin-top:8px;padding:8px 10px;background:linear-gradient(90deg,rgba(255,207,74,.2),rgba(255,207,74,.05));border-left:3px solid #ffcf4a;text-align:left;font-size:12px}
+.garbox.on{display:block;animation:pulse 1s ease-in-out infinite}.garbox b{display:block;font-family:var(--fh);font-weight:400;color:#ffcf4a}
+.upg .slot.src{justify-content:flex-start}
