@@ -282,13 +282,13 @@ function upStake(){const es=upSel.map(u=>S.d.inv.find(e=>e.u===u)).filter(Boolea
 function setArc(ch){const a=$('#upArc');if(a){a.style.transition='stroke-dasharray .8s cubic-bezier(.2,.8,.2,1)';a.setAttribute('stroke-dasharray',`${ch/100*UC} ${UC}`)}const c=$('#chv');if(c)c.textContent=pc(ch)+'%'}
 function spin(roll){return new Promise(res=>{const nd=$('#needle');if(!nd)return res();nd.style.transition='none';nd.style.transform='rotate(0deg)';void nd.offsetWidth;const d=RM?.1:3.6;
  nd.style.transition=`transform ${d}s cubic-bezier(.12,.7,.08,1)`;nd.style.transform=`rotate(${360*5+roll/100*360}deg)`;let last=0,raf;const tk=()=>{const m=new DOMMatrix(getComputedStyle(nd).transform);const s=Math.floor((Math.atan2(m.b,m.a)+Math.PI)/(Math.PI/10));if(s!==last){last=s;SND.tick()}raf=requestAnimationFrame(tk)};tk();setTimeout(()=>{cancelAnimationFrame(raf);res()},d*1000+150)})}
-P.upgrade=()=>{const st=upStake();let tg=upT&&BYID[upT];if(!st.v||(tg&&tg.v<=st.v)){tg=null;upT=null}const ch=tg?chanceOf(st.v,tg):0;
+const upTargetPage=()=>{const st=upStake();let tg=upT&&BYID[upT];if(!st.v||(tg&&tg.v<=st.v)){tg=null;upT=null}const ch=tg?chanceOf(st.v,tg):0;
  const q=upQ,mn=parseFloat(String(upMin).replace(',','.'))||0,mx=parseFloat(String(upMax).replace(',','.'))||Infinity;
  let show=st.v?ITEMS.filter(i=>i.v>st.v&&i.v>=mn&&i.v<=mx&&(!q||(i.name+' '+i.model.name+' '+i.collection).toLowerCase().includes(q))):[];show.sort((a,b)=>upSort==='asc'?a.v-b.v:b.v-a.v);show=show.slice(0,80);
  const wins=S.d.hist.filter(h=>h.type==='upg'&&String(h.extra).startsWith('win')&&BYID[h.id]).map(h=>({h,x:parseFloat((String(h.extra).split('|')[2]||'x0').slice(1).replace(',','.'))||0})).sort((a,b)=>b.x-a.x).slice(0,5);
  const recent=S.d.hist.filter(h=>(h.type==='upg'||h.type==='garant')&&BYID[h.id]).slice(0,8);
  const thumbs=st.its.map((it,i)=>`<div class="stth cut" data-u="${st.es[i].u}" style="--tc:${TC(it.tier)}"><img src="${it.img}" alt=""><b>${ft(it.v)}</b><button class="tgx" title="Убрать">${I.x}</button></div>`).join('')+(st.its.length<UPMAX?`<button class="stth add cut" id="pickSrc">${I.plus}<small>${st.its.length?'Ещё':'Выбрать'}</small></button>`:'');
- return`<div class="wrap">${ph('Апгрейд','Апгрейд <em>предметов</em>','Поставьте до 6 подарков и, если хотите, добавьте демо-TON. Выберите цель дороже или нажмите множитель. Шанс виден до запуска: повезло — забираете цель, нет — ставка сгорает. После успешного апгрейда с шансом 4% запускается бесплатная цепочка «Гарант».')}
+ return`<div class="wrap">${upTabs()}${ph('Апгрейд','Апгрейд <em>на цель</em>','Поставьте до 6 подарков и, если хотите, добавьте демо-TON. Выберите цель дороже или нажмите множитель. Шанс виден до запуска: повезло — забираете цель, нет — ставка сгорает. После успешного апгрейда с шансом 4% запускается бесплатная цепочка «Гарант».')}
  <div class="upg" id="upg"><div class="slot src cut" style="--sc:${st.its[0]?st.its[0].b1:'#8b5cff'}"><span class="lb">СТАВКА · ${st.its.length}/${UPMAX}</span><div class="stgrid">${thumbs}</div>
   <div class="addton"><label>${TONI} Добавить демо-TON</label><div><input class="inp" id="upAddIn" type="number" min="0" step="0.1" value="${upAdd||''}" placeholder="0"><button class="chip" data-addt="1">+1</button><button class="chip" data-addt="5">+5</button><button class="chip" data-addt="max">макс</button><button class="chip" data-addt="0">×</button></div><small class="mut">На балансе ${ft(S.d.ton)} TON</small></div>
   <div class="vbig">Ставка: ${ft(st.v)} TON</div></div>
@@ -300,7 +300,7 @@ P.upgrade=()=>{const st=upStake();let tg=upT&&BYID[upT];if(!st.v||(tg&&tg.v<=st.
  <div class="items">${show.map((i,j)=>itemCard(i,{i:j,cls:'upt'+(i.id===upT?' pick':''),badge:`<span class="odd">${pc(chanceOf(st.v,i))}% · ×${pc(i.v/st.v)}</span>`})).join('')||'<div class="empty cut" style="grid-column:1/-1"><h3>Целей не найдено</h3></div>'}</div></section>`:''}
  <div class="g2" style="margin-top:10px"><div class="pan cut"><h3>Ваши рекорды</h3>${wins.length?`<div class="hist">${wins.map(w=>`<div class="hr"><img src="${BYID[w.h.id].img}" alt=""><span><b class="acid">×${pc(w.x)}</b> · ${esc(BYID[w.h.id].name)}</span><time>${String(w.h.extra).split('|')[1]}%</time></div>`).join('')}</div>`:'<p class="mut">Пока нет успешных апгрейдов.</p>'}<p class="mut" style="font-size:11px;margin-top:6px">Только ваши результаты в этом браузере — чужих игроков на сайте нет.</p></div>
  <div class="pan cut"><h3>Последние апгрейды</h3>${recent.length?`<div class="hist">${recent.map(h=>{const w=String(h.extra).startsWith('win');return`<div class="hr"><img src="${BYID[h.id].img}" alt=""><span>${h.type==='garant'?'<b class="acid">Гарант</b>':w?'<b class="acid">Успех</b>':'<b style="color:#ff5a6a">Неудача</b>'} · ${esc(BYID[h.id].name)}</span><time>${String(h.extra).split('|')[1]||''}%</time></div>`}).join('')}</div>`:'<p class="mut">Пока пусто.</p>'}</div></div></div>`};
-P.upgrade.mount=()=>{setTimeout(()=>{const a=$('#upArc');if(a){a.style.transition='stroke-dasharray .9s cubic-bezier(.2,.8,.2,1)';a.setAttribute('stroke-dasharray',`${a.dataset.to} ${UC}`)}},120);
+const upTargetMount=()=>{setTimeout(()=>{const a=$('#upArc');if(a){a.style.transition='stroke-dasharray .9s cubic-bezier(.2,.8,.2,1)';a.setAttribute('stroke-dasharray',`${a.dataset.to} ${UC}`)}},120);
  $$('.upt').forEach(c=>{c.dataset.nodetail=1;c.onclick=()=>{upT=c.dataset.it;SND.click();render(true)}});
  $$('.stth .tgx').forEach(b=>b.onclick=ev=>{ev.stopPropagation();upSel=upSel.filter(u=>u!==b.closest('[data-u]').dataset.u);SND.click();render(true)});
  const deb=(id,fn)=>{const el=$(id);if(el)el.oninput=()=>{fn(el.value);clearTimeout(window._uq);window._uq=setTimeout(()=>{render(true);const n=$(id);if(n){n.focus();try{n.setSelectionRange(n.value.length,n.value.length)}catch(e){}}},400)}};
@@ -323,6 +323,48 @@ P.upgrade.mount=()=>{setTimeout(()=>{const a=$('#upArc');if(a){a.style.transitio
    S.save()}
   const fin=IT(cur);upBusy=false;upT=null;toast(steps.length?`Гарант: ${steps.length} шаг(ов) ×2, итог — ${esc(fin.name)}`:`Апгрейд удался: <b>${esc(fin.name)}</b>`,fin.img);renderTape();
   setTimeout(()=>{render(true);detail(fin,`<p class="acid" style="margin-top:8px;font-size:12.5px">Шанс ${pc(ch)}%, выпало ${pc(roll)}. Ставка ${ft(st.v)} TON → ${ft(fin.v)} TON${steps.length?` (Гарант: ${steps.length} × ×2)`:''}.</p>`)},700)}};
+
+/* ladder upgrade: green zone in the middle of the bar; every hit raises the win x1 → x2 → x3 … until the first miss.
+   Per-step hit chance P_HIT = 0.9/1.9 ≈ 47.37%, so the expected payout is 90% of the stake; you keep the last level reached. */
+let upMode='ladder',ldBusy=false;const P_HIT=.9/1.9*100,LMAX=25;
+const upTabs=()=>`<div class="sets" style="margin-top:18px"><button class="settab cut ${upMode==='ladder'?'on':''}" data-um="ladder">Лестница ×1 → ×2 → ×3…</button><button class="settab cut ${upMode==='target'?'on':''}" data-um="target">Апгрейд на цель</button></div>`;
+const nearAny=want=>ITEMS.reduce((b,i)=>!b||Math.abs(Math.log(i.v/want))<Math.abs(Math.log(b.v/want))?i:b,null);
+const reachP=k=>Math.pow(P_HIT/100,k)*100;
+const ladderPage=()=>{const st=upStake();const steps=[1,2,3,4,5,6,8,10,15,25];
+ const thumbs=st.its.map((it,i)=>`<div class="stth cut" data-u="${st.es[i].u}" style="--tc:${TC(it.tier)}"><img src="${it.img}" alt=""><b>${ft(it.v)}</b><button class="tgx" title="Убрать">${I.x}</button></div>`).join('')+(st.its.length<UPMAX?`<button class="stth add cut" id="pickSrc">${I.plus}<small>${st.its.length?'Ещё':'Выбрать'}</small></button>`:'');
+ return`<div class="wrap">${upTabs()}${ph('Апгрейд','Лестница <em>×1, ×2, ×3…</em>','Стрелка бежит по полосе. Попала в зелёную зону в середине — выигрыш растёт на ступень: ×1, ×2, ×3… и стрелка запускается снова, пока не промахнётся. Вы забираете NFT ценой последней достигнутой ступени. Промах с первого раза — ставка сгорает.')}
+ <div class="ldwrap"><div class="slot src cut" style="--sc:${st.its[0]?st.its[0].b1:'#8b5cff'}"><span class="lb">СТАВКА · ${st.its.length}/${UPMAX}</span><div class="stgrid">${thumbs}</div>
+  <div class="addton"><label>${TONI} Добавить демо-TON</label><div><input class="inp" id="upAddIn" type="number" min="0" step="0.1" value="${upAdd||''}" placeholder="0"><button class="chip" data-addt="1">+1</button><button class="chip" data-addt="5">+5</button><button class="chip" data-addt="max">макс</button><button class="chip" data-addt="0">×</button></div><small class="mut">На балансе ${ft(S.d.ton)} TON</small></div>
+  <div class="vbig">Ставка: ${ft(st.v)} TON</div></div>
+ <div class="ladder cut" id="ladder"><div class="lhead"><span>Текущий выигрыш</span><b id="ldWin">—</b></div>
+  <div class="lsteps" id="lsteps">${steps.map(k=>`<div class="lst" data-k="${k}"><b>×${k}</b><small>${st.v?ft(st.v*k):'—'}</small><em>${(reachP(k)>=1?reachP(k).toFixed(1):reachP(k)>=.01?reachP(k).toFixed(2):'<0,01').toString().replace('.',',')}%</em></div>`).join('')}</div>
+  <div class="lbar"><div class="lgreen" style="left:${50-P_HIT/2}%;width:${P_HIT}%"><span>${P_HIT.toFixed(1).replace('.',',')}%</span></div><div class="lptr" id="lptr"></div></div>
+  <div class="lprize" id="lprize"><p class="mut">${st.v?'Нажмите «Запустить». Под ступенями — шанс дойти до неё.':'Сначала соберите ставку слева.'}</p></div>
+  <button class="btn btn-a" id="ldGo" style="width:100%" ${st.v?'':'disabled'}>${I.up} Запустить за ${ft(st.v)} TON</button>
+  <p class="mut" style="font-size:11px;margin-top:8px">Шанс попасть в зелёную зону — ${P_HIT.toFixed(2).replace('.',',')}% на каждом шаге, средний возврат — 90% ставки. Приз — NFT из базы с ценой, ближайшей к ставке × ступень. Максимум ×${LMAX}.</p></div></div></div>`};
+function ptrRun(roll){return new Promise(res=>{const p=$('#lptr');if(!p)return res();p.style.transition='none';p.style.left='0%';void p.offsetWidth;const d=RM?.1:1.5;p.style.transition=`left ${d}s cubic-bezier(.15,.75,.2,1)`;p.style.left=roll+'%';
+ let n=0;const iv=setInterval(()=>{SND.tick();if(++n>9)clearInterval(iv)},d*90);setTimeout(()=>{clearInterval(iv);res()},d*1000+120)})}
+const ladderMount=()=>{
+ $$('.stth .tgx').forEach(b=>b.onclick=ev=>{ev.stopPropagation();upSel=upSel.filter(u=>u!==b.closest('[data-u]').dataset.u);SND.click();render(true)});
+ const ai=$('#upAddIn');ai.onchange=()=>{upAdd=Math.max(0,Math.min(S.d.ton,parseFloat(ai.value)||0));render(true)};
+ $$('[data-addt]').forEach(b=>b.onclick=()=>{const k=b.dataset.addt;upAdd=k==='max'?Math.floor(S.d.ton*100)/100:k==='0'?0:Math.min(S.d.ton,upAdd+ +k);SND.click();render(true)});
+ const ps=$('#pickSrc');if(ps)ps.onclick=()=>{if(!S.d.inv.length)return toast('Инвентарь пуст: откройте кейс');let tmp=[...upSel];
+  const draw=()=>`<h3>Ставка</h3><p class="s">До ${UPMAX} подарков. Если стрелка промахнётся с первого раза, они сгорят. Выбрано: ${tmp.length} · ${ft(tmp.reduce((a,u)=>a+IT(S.d.inv.find(e=>e.u===u)).v,0))} TON</p><div class="inv-pick">${[...S.d.inv].sort((a,b)=>IT(b).v-IT(a).v).map(e=>{const x=IT(e);return`<button class="cut ${tmp.includes(e.u)?'on':''}" style="--tc:${TC(x.tier)}" data-p="${e.u}" title="${esc(x.name)}"><img src="${x.img}" alt=""><small>${ft(x.v)}</small></button>`}).join('')}</div><div style="margin-top:12px;text-align:right"><button class="btn btn-a btn-s" id="ok">Готово</button></div>`;
+  const m=modal(draw());m.addEventListener('click',ev=>{const b=ev.target.closest('[data-p]');if(b){const u=b.dataset.p;if(tmp.includes(u))tmp=tmp.filter(y=>y!==u);else if(tmp.length>=UPMAX)return toast(`Максимум ${UPMAX} подарков`);else tmp.push(u);m.querySelector('.box').innerHTML=`<button class="ib x cut" data-close>${I.x}</button>`+draw();SND.click()}if(ev.target.closest('#ok')){upSel=tmp;m.close();render(true)}})};
+ $('#ldGo').onclick=async()=>{if(ldBusy)return;const st=upStake();if(!st.v)return;if(upAdd>S.d.ton+1e-9)return toast('Недостаточно демо-TON');ldBusy=true;$('#ldGo').disabled=true;
+  if(upAdd)addTon(-upAdd);const used=st.es.map(e=>e.u);S.d.inv=S.d.inv.filter(x=>!used.includes(x.u));S.d.sets.forEach(s=>s.items=s.items.filter(u=>!used.includes(u)));S.d.st.upg++;bpInc('upg');upSel=[];upAdd=0;S.save();
+  const L=$('#ladder');L.classList.add('run');let level=0,prize=null,lastRoll=0;
+  while(level<LMAX){const roll=rnd()*100;lastRoll=roll;await ptrRun(roll);const hit=Math.abs(roll-50)<P_HIT/2;
+   if(!hit){L.classList.add('miss');SND.t(200,.6,'sawtooth',.06,50);await new Promise(r=>setTimeout(r,500));L.classList.remove('miss');break}
+   level++;prize=nearAny(st.v*level);L.classList.add('hit');SND.win();setTimeout(()=>L.classList.remove('hit'),350);
+   $('#ldWin').textContent='×'+level+' · ~'+ft(prize.v)+' TON';$$('.lst').forEach(x=>x.classList.toggle('on',+x.dataset.k<=level));
+   $('#lprize').innerHTML=`<div class="tgres"><img src="${prize.img}" alt="" style="width:64px;height:64px;object-fit:cover"><div><b>${esc(prize.name)}</b><span>${ft(prize.v)} TON · ступень ×${level}</span></div></div>`;await new Promise(r=>setTimeout(r,450))}
+  L.classList.remove('run');ldBusy=false;
+  if(!level){S.log('upg',null,'lose|'+pc(P_HIT)+'|x0');flash('lose');toast(`Промах с первого раза: ставка ${ft(st.v)} TON сгорела.`,st.its[0]&&st.its[0].img);renderTape();setTimeout(()=>render(true),900);return}
+  S.d.st.upgWin++;if(level>=3){S.d.st.lowWin++}const e=addInv(prize.id,'upgrade').e;S.log('upg',prize.id,'win|'+pc(reachP(level))+'|x'+pc(prize.v/st.v));flash('win');SND.boom();burst(L,prize.b1,90,360);S.save();
+  setTimeout(()=>{render(true);detail(prize,`<p class="acid" style="margin-top:8px;font-size:12.5px">Лестница дошла до ×${level}, затем стрелка промахнулась. Ставка ${ft(st.v)} TON → ${ft(prize.v)} TON.</p>`)},700)}};
+P.upgrade=()=>upMode==='ladder'?ladderPage():upTargetPage();
+P.upgrade.mount=()=>{$$('[data-um]').forEach(b=>b.onclick=()=>{if(ldBusy||upBusy)return;upMode=b.dataset.um;SND.click();render(true)});return upMode==='ladder'?ladderMount():upTargetMount()};
 /* contract box: put 3–10 gifts in, the box closes, one random NFT drops. Expected value = 90% of the inputs. */
 const CMIN=3,CMAX=10,CEV=.9;let ctSel=[],ctBusy=false;
 function ctPool(V){const pool=ITEMS.filter(i=>i.v>=V*.2&&i.v<=V*5);if(pool.length<5)return null;
