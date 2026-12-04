@@ -158,6 +158,9 @@ const TABS=[['#/','Кейсы',I.case,p=>p==='/'||p.startsWith('/case')],['#/upg
 document.body.appendChild(Object.assign(document.createElement('nav'),{className:'tabbar',id:'tabbar',innerHTML:TABS.map((t,i)=>`<a href="${t[0]}">${t[2]}<span>${t[1]}</span>${i===4?'<b class="tb-n" id="tbInv"></b>':''}</a>`).join('')}));
 function updTabs(){try{const p=(location.hash.slice(1)||'/').split('?')[0];$$('#tabbar a').forEach((a,i)=>a.classList.toggle('on',TABS[i][3](p)));const n=$('#tbInv');if(n){const c=S.d.inv.length;n.textContent=c>99?'99+':c;n.style.display=c?'':'none'}}catch(e){}}
 addEventListener('hashchange',updTabs);updTabs();
+function centerRows(){[['.mnladder','.mnl.next,.mnl.on'],['.track','.tk.ok']].forEach(([rs,is])=>$$(rs).forEach(l=>{if(l.scrollWidth<=l.clientWidth+2)return;const xs=$$(is,l);const a=l.querySelector('.mnl.next')||xs[xs.length-1];if(!a)return;const d=a.getBoundingClientRect().left-l.getBoundingClientRect().left-(l.clientWidth-a.offsetWidth)/2;l.scrollTo({left:l.scrollLeft+d,behavior:'smooth'})}))}
+document.addEventListener('click',()=>setTimeout(centerRows,80));addEventListener('hashchange',()=>setTimeout(centerRows,400));
+
 document.addEventListener('click',e=>{if(!GMENU.classList.contains('open'))return;if(!e.target.closest('#gmenu')||e.target.closest('#gmenu a')){GMENU.classList.remove('open');$('#burger').classList.remove('on')}});
 $('#snd').onclick=()=>{S.d.snd=!S.d.snd;S.save();SND.click()};
 function updateNav(){updTabs();const L=lvlInfo();$('#bal').textContent=ft(S.d.ton);$('#stars').textContent=fmt(S.d.stars);$('#bpN').textContent=L.L;$('#invN').textContent=S.d.inv.length;const av=BYID[S.d.avatar]||ITEMS[0];$('#navAvaImg').src=av.img;const sb=$('#snd');sb.innerHTML=S.d.snd?I.snd:I.mute;sb.classList.toggle('on',S.d.snd)}
@@ -193,7 +196,7 @@ P.cases=()=>{const pos=[{l:'36%',t:'10%',w:250,d:1.2,tt:'7s'},{l:'8%',t:'16%',w:
  <div class="stage" id="stage">${fl}</div><span class="flare" id="flare" style="left:70%;top:30%"></span></section>
  <div class="note a cut rv" style="margin-top:12px">${I.info}<span>Все предметы — виртуальные коллекционные записи для демонстрации. Это не NFT, они не принадлежат вам в Telegram, их нельзя продать или обменять на деньги.</span></div>
  <div id="case-grid">${CATS.map(([k,a,b,gc])=>{const xs=CASES.filter(x=>x.cat===k);return xs.length?`<section class="sec">${shd(a,b,xs.length+' кейсов',gc)}<div class="cases">${xs.map(caseCard).join('')}</div></section>`:''}).join('')}</div></div>`};
-P.cases.mount=()=>{const h=$('#hero');if(!h||RM)return;const fl=$$('.flo',h),fla=$('#flare');
+P.cases.mount=()=>{const h=$('#hero');if(!h||RM||matchMedia('(hover:none)').matches)return;const fl=$$('.flo',h),fla=$('#flare');
  const mv=e=>{const r=h.getBoundingClientRect();if(e.clientY>r.bottom+200)return;const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;fl.forEach(f=>{const d=+f.dataset.d;f.style.transform=`translate(${x*-46*d}px,${y*-34*d}px) rotateY(${x*12*d}deg)`});fla.style.left=(e.clientX-r.left)+'px';fla.style.top=(e.clientY-r.top)+'px'};
  addEventListener('pointermove',mv,{passive:true});$('a[href="#case-grid"]').onclick=e=>{e.preventDefault();$('#case-grid').scrollIntoView({behavior:'smooth'})};return()=>removeEventListener('pointermove',mv)};
 /* case page: paid cases in demo-TON (price = expected value / 0.9) and a free case every 24 h */
