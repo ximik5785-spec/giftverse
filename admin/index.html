@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>GIFTVERSE · Админ-панель</title><link rel="stylesheet" href="../assets/fonts.css?v=15"><link rel="stylesheet" href="../styles.css?v=16">
+<title>GIFTVERSE · Админ-панель</title><link rel="stylesheet" href="../assets/fonts.css?v=15"><link rel="stylesheet" href="../styles.css?v=17">
 <style>
 body{background:#05060a}.adm{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
 .side{background:#0b0d13;border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
@@ -54,6 +54,7 @@ function pages(){const st=S;const its=st.inv.map(IT).filter(Boolean),val=its.red
   <div class="row"><label>Демо-TON<small>можно отрицательное, чтобы списать</small></label><div><input class="inp" id="gTonV" type="number" step="0.1" value="10"><button class="btn btn-a btn-s" id="gTon">Выдать</button></div></div>
   <div class="row"><label>Звёзды</label><div><input class="inp" id="gStV" type="number" step="1" value="100"><button class="btn btn-a btn-s" id="gSt">Выдать</button></div></div>
   <div class="row"><label>Уровень Black Pass<small>0–30; полученные награды выше уровня сбрасываются</small></label><div><input class="inp" id="gBpV" type="number" min="0" max="30" value="${L}"><button class="btn btn-a btn-s" id="gBp">Установить</button></div></div>
+  <div class="row"><label>Рефералы<small>сейчас ${(st.refs||[]).length}; каждые 5 дают 1 открытие реферального кейса (открыто ${st.refOpen||0})</small></label><div><input class="inp" id="gRefV" type="number" min="1" step="1" value="5"><button class="btn btn-a btn-s" id="gRef">Добавить</button><button class="btn btn-g btn-s" id="gRefR">Сбросить</button></div></div>
   <div class="row"><label>Случайный дроп<small>из коллекции по шансам сайта: чем дороже, тем реже</small></label><div><select class="inp" id="gColV"><option value="">Любая коллекция</option>${cols.map(c=>`<option>${esc(c)}</option>`).join('')}</select><button class="btn btn-a btn-s" id="gDrop">Выдать</button></div></div>
   <div class="row"><label>Конкретный предмет<small>поиск по названию, модели или id</small></label><div><input class="inp" id="gQ" value="${esc(q)}" placeholder="Plush Pepe, toybear-2…"></div></div>
   ${q?`<div class="res">${res.map(i=>`<button class="cut" data-give="${i.id}"><img src="../${i.img}" alt=""><b>${esc(i.name)}</b><small>${ft(i.v)} TON</small></button>`).join('')||'<p class="mut">Ничего не найдено</p>'}</div>`:''}</div>`}
@@ -88,6 +89,8 @@ function bind(){const v=id=>parseFloat(($(id)||{}).value)||0;
  on('#gTon',()=>{const a=v('#gTonV');S.ton=Math.max(0,+(S.ton+a).toFixed(4));log(`${a>=0?'+':''}${ft(a)} демо-TON`)});
  on('#gSt',()=>{const a=Math.round(v('#gStV'));S.stars=Math.max(0,S.stars+a);log(`${a} ★`)});
  on('#gBp',()=>{const L=Math.max(0,Math.min(30,Math.round(v('#gBpV'))));S.bp.pts=L*100;S.bp.lc=(S.bp.lc||[]).filter(x=>x<=L);log(`Black Pass уровень ${L}`)});
+ on('#gRef',()=>{const a=Math.max(1,Math.min(500,Math.round(v('#gRefV'))));S.refs=S.refs||[];const b=S.refs.length;for(let i=1;i<=a;i++)S.refs.push({n:'Друг '+(b+i),t:Date.now()});log(`+${a} рефералов`)});
+ on('#gRefR',()=>{S.refs=[];S.refOpen=0;log('рефералы сброшены')});
  on('#gDrop',()=>{const c=$('#gColV').value;const pool=ITEMS.filter(i=>!c||i.collection===c);const w=pool.map(i=>1/i.v),t=w.reduce((a,b)=>a+b,0);let r=rnd()*t,it=pool[0];for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0){it=pool[i];break}}addInv(it.id,'admin');log(`дроп: ${it.name} (${ft(it.v)} TON)`)});
  const gq=$('#gQ');if(gq)gq.oninput=()=>{q=gq.value.toLowerCase().trim();clearTimeout(window._t);window._t=setTimeout(()=>{render();const n=$('#gQ');n.focus();n.setSelectionRange(n.value.length,n.value.length)},350)};
  $$('[data-give]').forEach(b=>b.onclick=()=>{const it=BYID[b.dataset.give];addInv(it.id,'admin');log(`выдан ${it.name}`)});
