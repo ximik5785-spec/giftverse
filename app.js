@@ -309,7 +309,7 @@ P.upgrade.mount=()=>{setTimeout(()=>{const a=$('#upArc');if(a){a.style.transitio
 const CMIN=3,CMAX=10,CEV=.9;let ctSel=[],ctBusy=false;
 function ctPool(V){const pool=ITEMS.filter(i=>i.v>=V*.2&&i.v<=V*5);if(pool.length<5)return null;
  const ev=a=>{let sw=0,sv=0;pool.forEach(i=>{const w=Math.pow(i.v,-a);sw+=w;sv+=w*i.v});return sv/sw};
- let lo=0,hi=10;for(let k=0;k<50;k++){const m=(lo+hi)/2;if(ev(m)>CEV*V)lo=m;else hi=m}const a=(lo+hi)/2;
+ let lo=-8,hi=10;for(let k=0;k<60;k++){const m=(lo+hi)/2;if(ev(m)>CEV*V)lo=m;else hi=m}const a=(lo+hi)/2;
  let sw=0;const ws=pool.map(i=>{const w=Math.pow(i.v,-a);sw+=w;return w});return pool.map((i,j)=>({it:i,p:ws[j]/sw})).sort((x,y)=>y.it.v-x.it.v)}
 P.contract=()=>{ctSel=ctSel.filter(u=>S.d.inv.some(e=>e.u===u));const its=ctSel.map(u=>IT(S.d.inv.find(e=>e.u===u)));const V=its.reduce((a,i)=>a+i.v,0);const ok=its.length>=CMIN;
  const od=ok?ctPool(V):null;const ev=od?od.reduce((a,o)=>a+o.p*o.it.v,0):0;const pw=od?od.filter(o=>o.it.v>V).reduce((a,o)=>a+o.p,0):0;
