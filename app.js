@@ -327,21 +327,20 @@ const upTargetMount=()=>{setTimeout(()=>{const a=$('#upArc');if(a){a.style.trans
 /* ladder upgrade: green zone in the middle of the bar; every hit raises the win x1 → x2 → x3 … until the first miss.
    Per-step hit chance P_HIT = 0.9/1.9 ≈ 47.37%, so the expected payout is 90% of the stake; you keep the last level reached. */
 let upMode='ladder',ldBusy=false;const P_HIT=.9/1.9*100,LMAX=25;
-const upTabs=()=>`<div class="sets" style="margin-top:18px"><button class="settab cut ${upMode==='ladder'?'on':''}" data-um="ladder">Лестница ×1 → ×2 → ×3…</button><button class="settab cut ${upMode==='target'?'on':''}" data-um="target">Апгрейд на цель</button></div>`;
+const upTabs=()=>`<div class="sets" style="margin-top:18px"><button class="settab cut ${upMode==='ladder'?'on':''}" data-um="ladder">Апгрейд-лестница ×1 → ×2 → ×3</button><button class="settab cut ${upMode==='target'?'on':''}" data-um="target">Апгрейд на цель</button></div>`;
 const nearAny=want=>ITEMS.reduce((b,i)=>!b||Math.abs(Math.log(i.v/want))<Math.abs(Math.log(b.v/want))?i:b,null);
 const reachP=k=>Math.pow(P_HIT/100,k)*100;
-const ladderPage=()=>{const st=upStake();const steps=[1,2,3,4,5,6,8,10,15,25];
+const ladderPage=()=>{const st=upStake();const steps=[1,2,3,4,5,6,8,10,15,25];const a0=-(P_HIT/2)*3.6;
  const thumbs=st.its.map((it,i)=>`<div class="stth cut" data-u="${st.es[i].u}" style="--tc:${TC(it.tier)}"><img src="${it.img}" alt=""><b>${ft(it.v)}</b><button class="tgx" title="Убрать">${I.x}</button></div>`).join('')+(st.its.length<UPMAX?`<button class="stth add cut" id="pickSrc">${I.plus}<small>${st.its.length?'Ещё':'Выбрать'}</small></button>`:'');
- return`<div class="wrap">${upTabs()}${ph('Апгрейд','Лестница <em>×1, ×2, ×3…</em>','Стрелка бежит по полосе. Попала в зелёную зону в середине — выигрыш растёт на ступень: ×1, ×2, ×3… и стрелка запускается снова, пока не промахнётся. Вы забираете NFT ценой последней достигнутой ступени. Промах с первого раза — ставка сгорает.')}
- <div class="ldwrap"><div class="slot src cut" style="--sc:${st.its[0]?st.its[0].b1:'#8b5cff'}"><span class="lb">СТАВКА · ${st.its.length}/${UPMAX}</span><div class="stgrid">${thumbs}</div>
+ return`<div class="wrap">${upTabs()}${ph('Апгрейд','Апгрейд-<em>лестница</em>','Стрелка крутится по кругу. Попала в зелёную зону — выигрыш растёт на ступень: ×1, ×2, ×3… и стрелка крутится снова, пока не промахнётся. Вы забираете NFT последней достигнутой ступени. Промах с первого раза — ставка сгорает.')}
+ <div class="upg" id="upg"><div class="slot src cut" style="--sc:${st.its[0]?st.its[0].b1:'#8b5cff'}"><span class="lb">СТАВКА · ${st.its.length}/${UPMAX}</span><div class="stgrid">${thumbs}</div>
   <div class="addton"><label>${TONI} Добавить демо-TON</label><div><input class="inp" id="upAddIn" type="number" min="0" step="0.1" value="${upAdd||''}" placeholder="0"><button class="chip" data-addt="1">+1</button><button class="chip" data-addt="5">+5</button><button class="chip" data-addt="max">макс</button><button class="chip" data-addt="0">×</button></div><small class="mut">На балансе ${ft(S.d.ton)} TON</small></div>
   <div class="vbig">Ставка: ${ft(st.v)} TON</div></div>
- <div class="ladder cut" id="ladder"><div class="lhead"><span>Текущий выигрыш</span><b id="ldWin">—</b></div>
-  <div class="lsteps" id="lsteps">${steps.map(k=>`<div class="lst" data-k="${k}"><b>×${k}</b><small>${st.v?ft(st.v*k):'—'}</small><em>${(reachP(k)>=1?reachP(k).toFixed(1):reachP(k)>=.01?reachP(k).toFixed(2):'<0,01').toString().replace('.',',')}%</em></div>`).join('')}</div>
-  <div class="lbar"><div class="lgreen" style="left:${50-P_HIT/2}%;width:${P_HIT}%"><span>${P_HIT.toFixed(1).replace('.',',')}%</span></div><div class="lptr" id="lptr"></div></div>
-  <div class="lprize" id="lprize"><p class="mut">${st.v?'Нажмите «Запустить». Под ступенями — шанс дойти до неё.':'Сначала соберите ставку слева.'}</p></div>
-  <button class="btn btn-a" id="ldGo" style="width:100%" ${st.v?'':'disabled'}>${I.up} Запустить за ${ft(st.v)} TON</button>
-  <p class="mut" style="font-size:11px;margin-top:8px">Шанс попасть в зелёную зону — ${P_HIT.toFixed(2).replace('.',',')}% на каждом шаге, средний возврат — 90% ставки. Приз — NFT из базы с ценой, ближайшей к ставке × ступень. Максимум ×${LMAX}.</p></div></div></div>`};
+ <div class="core cut" id="ladder"><span class="energy l"></span><span class="energy r"></span><div class="ring"><span class="rot"></span><span class="rot2"></span><svg viewBox="0 0 240 240"><circle cx="120" cy="120" r="104" fill="none" stroke="#3a141c" stroke-width="16"/><circle cx="120" cy="120" r="104" fill="none" stroke="url(#ug)" stroke-width="16" stroke-dasharray="${P_HIT/100*UC} ${UC}" transform="rotate(${a0} 120 120)" class="ldarc"/><defs><linearGradient id="ug"><stop offset="0" stop-color="#8b5cff"/><stop offset="1" stop-color="#c6ff3d"/></linearGradient></defs></svg><div class="needle2" id="needle"><i></i></div><div class="ctr"><div><b id="ldLvl">×0</b><span id="ldSub">${pc(P_HIT)}% на шаг</span></div></div></div>
+  <button class="btn btn-a" id="ldGo" style="margin-top:14px;width:100%" ${st.v?'':'disabled'}>${I.up} Улучшить за ${ft(st.v)} TON</button><p class="mut" style="font-size:11px;margin-top:8px;text-align:center">Зелёная зона — ${pc(P_HIT)}% круга. Средний возврат — 90% ставки, максимум ×${LMAX}.</p></div>
+ <div class="slot dst cut" id="ldDst" style="--sc:#c6ff3d"><span class="lb">ТЕКУЩИЙ ВЫИГРЫШ</span><div id="lprize"><h3>×0</h3><p>${st.v?'Попадите в зелёную зону, чтобы выиграть ×1':'Сначала соберите ставку'}</p></div></div></div>
+ <div class="lsteps" id="lsteps" style="margin-top:12px">${steps.map(k=>`<div class="lst" data-k="${k}"><b>×${k}</b><small>${st.v?ft(st.v*k)+' TON':'—'}</small><em>${(reachP(k)>=1?reachP(k).toFixed(1):reachP(k)>=.01?reachP(k).toFixed(2):'<0,01').toString().replace('.',',')}%</em></div>`).join('')}</div>
+ <p class="mut" style="font-size:11px;margin-top:4px">Под ступенью — шанс дойти до неё. Приз — NFT из базы с ценой, ближайшей к ставке × ступень.</p></div>`};
 function ptrRun(roll){return new Promise(res=>{const p=$('#lptr');if(!p)return res();p.style.transition='none';p.style.left='0%';void p.offsetWidth;const d=RM?.1:1.5;p.style.transition=`left ${d}s cubic-bezier(.15,.75,.2,1)`;p.style.left=roll+'%';
  let n=0;const iv=setInterval(()=>{SND.tick();if(++n>9)clearInterval(iv)},d*90);setTimeout(()=>{clearInterval(iv);res()},d*1000+120)})}
 const ladderMount=()=>{
@@ -353,15 +352,15 @@ const ladderMount=()=>{
   const m=modal(draw());m.addEventListener('click',ev=>{const b=ev.target.closest('[data-p]');if(b){const u=b.dataset.p;if(tmp.includes(u))tmp=tmp.filter(y=>y!==u);else if(tmp.length>=UPMAX)return toast(`Максимум ${UPMAX} подарков`);else tmp.push(u);m.querySelector('.box').innerHTML=`<button class="ib x cut" data-close>${I.x}</button>`+draw();SND.click()}if(ev.target.closest('#ok')){upSel=tmp;m.close();render(true)}})};
  $('#ldGo').onclick=async()=>{if(ldBusy)return;const st=upStake();if(!st.v)return;if(upAdd>S.d.ton+1e-9)return toast('Недостаточно демо-TON');ldBusy=true;$('#ldGo').disabled=true;
   if(upAdd)addTon(-upAdd);const used=st.es.map(e=>e.u);S.d.inv=S.d.inv.filter(x=>!used.includes(x.u));S.d.sets.forEach(s=>s.items=s.items.filter(u=>!used.includes(u)));S.d.st.upg++;bpInc('upg');upSel=[];upAdd=0;S.save();
-  const L=$('#ladder');L.classList.add('run');let level=0,prize=null,lastRoll=0;
-  while(level<LMAX){const roll=rnd()*100;lastRoll=roll;await ptrRun(roll);const hit=Math.abs(roll-50)<P_HIT/2;
+  const U=$('#upg'),L=$('#ladder');U.classList.add('run');SND.charge();let level=0,prize=null;
+  while(level<LMAX){const roll=rnd()*100;await spin(roll);const hit=roll<P_HIT/2||roll>100-P_HIT/2;
    if(!hit){L.classList.add('miss');SND.t(200,.6,'sawtooth',.06,50);await new Promise(r=>setTimeout(r,500));L.classList.remove('miss');break}
-   level++;prize=nearAny(st.v*level);L.classList.add('hit');SND.win();setTimeout(()=>L.classList.remove('hit'),350);
-   $('#ldWin').textContent='×'+level+' · ~'+ft(prize.v)+' TON';$$('.lst').forEach(x=>x.classList.toggle('on',+x.dataset.k<=level));
-   $('#lprize').innerHTML=`<div class="tgres"><img src="${prize.img}" alt="" style="width:64px;height:64px;object-fit:cover"><div><b>${esc(prize.name)}</b><span>${ft(prize.v)} TON · ступень ×${level}</span></div></div>`;await new Promise(r=>setTimeout(r,450))}
-  L.classList.remove('run');ldBusy=false;
+   level++;prize=nearAny(st.v*level);L.classList.add('hit');SND.win();burst($('#ldDst'),prize.b1,30,200);setTimeout(()=>L.classList.remove('hit'),350);
+   $('#ldLvl').textContent='×'+level;$('#ldSub').textContent='крутим дальше…';$$('.lst').forEach(x=>x.classList.toggle('on',+x.dataset.k<=level));$('#ldDst').style.setProperty('--sc',prize.b1);
+   $('#lprize').innerHTML=`<img class="m" src="${prize.model.file}" alt=""><h3>×${level}</h3><p>${esc(prize.name)}</p><div class="vbig">${ft(prize.v)} TON</div>`;await new Promise(r=>setTimeout(r,500))}
+  U.classList.remove('run');ldBusy=false;
   if(!level){S.log('upg',null,'lose|'+pc(P_HIT)+'|x0');flash('lose');toast(`Промах с первого раза: ставка ${ft(st.v)} TON сгорела.`,st.its[0]&&st.its[0].img);renderTape();setTimeout(()=>render(true),900);return}
-  S.d.st.upgWin++;if(level>=3){S.d.st.lowWin++}const e=addInv(prize.id,'upgrade').e;S.log('upg',prize.id,'win|'+pc(reachP(level))+'|x'+pc(prize.v/st.v));flash('win');SND.boom();burst(L,prize.b1,90,360);S.save();
+  S.d.st.upgWin++;if(level>=3){S.d.st.lowWin++}addInv(prize.id,'upgrade');S.log('upg',prize.id,'win|'+pc(reachP(level))+'|x'+pc(prize.v/st.v));flash('win');SND.boom();burst($('#ldDst'),prize.b1,90,360);S.save();
   setTimeout(()=>{render(true);detail(prize,`<p class="acid" style="margin-top:8px;font-size:12.5px">Лестница дошла до ×${level}, затем стрелка промахнулась. Ставка ${ft(st.v)} TON → ${ft(prize.v)} TON.</p>`)},700)}};
 P.upgrade=()=>upMode==='ladder'?ladderPage():upTargetPage();
 P.upgrade.mount=()=>{$$('[data-um]').forEach(b=>b.onclick=()=>{if(ldBusy||upBusy)return;upMode=b.dataset.um;SND.click();render(true)});return upMode==='ladder'?ladderMount():upTargetMount()};
