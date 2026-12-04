@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GIFTVERSE — коллекционная платформа подарков Telegram</title>
+<meta name="description" content="GIFTVERSE: бесплатные кейсы, апгрейды, контракты, испытания и выставки настоящих подарков Telegram. Только виртуальные предметы, без денег.">
+<link rel="stylesheet" href="assets/fonts.css?v=7"><link rel="stylesheet" href="styles.css?v=7">
+</head>
+<body>
+<div id="loader"><div class="ld"><div class="logo"><span class="lm"><i></i><i></i><i></i></span><b>GIFT</b><span>VERSE</span></div><div class="ld-bar"><b id="ldb"></b></div><div class="ld-t" id="ldt">Загрузка коллекции</div></div></div>
+<canvas id="bg"></canvas><div class="grid-bg"></div><div class="spot s1"></div><div class="spot s2"></div><div class="spot s3"></div><div class="wipe" id="wipe"></div>
+<header class="nav"><div class="wrap nav-in">
+ <a class="logo" href="#/"><span class="lm"><i></i><i></i><i></i></span><b>GIFT</b><span>VERSE</span></a>
+ <div class="wallet"><a class="ava cut" href="#/profile" id="navAva" title="Профиль"><img id="navAvaImg" alt="Профиль"></a>
+  <div class="balpill cut" id="balPill" title="Демо-баланс: игровые TON и звёзды, не настоящие деньги"><span><svg viewBox="0 0 24 24" class="tonic"><circle cx="12" cy="12" r="10" fill="#0098ea"/><path fill="#fff" d="M8.3 7.6h7.4c.9 0 1.5 1 1 1.8l-4.3 7.5c-.2.4-.7.4-.9 0L7.3 9.4c-.5-.8.1-1.8 1-1.8zm3.2 1.3H8.7l2.8 5zm1 0v5l2.8-5z"/></svg><b id="bal">0</b></span><span class="st">★ <b id="stars">0</b></span></div>
+  <button class="btn btn-a btn-s" data-dep>Пополнить</button><button class="btn btn-g btn-s" data-wd>Вывести</button></div>
+ <nav class="links" id="links"></nav>
+ <div class="nav-r">
+  <a class="pill bp cut" href="#/pass" title="Уровень Black Pass">BP <span id="bpN">0</span></a>
+  <a class="pill inv cut" href="#/inventory" title="Инвентарь" id="invPill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span id="invN">0</span></a>
+  <button class="snd cut" id="snd" title="Звуковые эффекты"></button>
+  <button class="ib burger cut" id="burger" aria-label="Меню"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+ </div>
+</div></header>
+<div class="tape" id="tape"><div class="tape-in" id="tapeIn"></div></div>
+<div class="tip" id="tip"></div>
+<main id="view"></main>
+<footer><div class="wrap fg">
+ <div><a class="logo" href="#/"><span class="lm"><i></i><i></i><i></i></span><b>GIFT</b><span>VERSE</span></a>
+ <p style="margin-top:12px;max-width:520px">Демонстрационная коллекционная платформа. Баланс — игровые демо-TON: пополнение начисляет их бесплатно, вывода нет. Цены подарков — минимальные цены на продажу на Fragment. Выпадение, апгрейд и крафт случайны, шансы показаны заранее. Предметы на сайте — виртуальные коллекционные записи, а не принадлежащие вам NFT; их нельзя купить, продать или обменять на деньги или NFT. Сайт не связан с Telegram и Fragment.</p></div>
+ <div><h5>Разделы</h5><ul><li><a href="#/inventory">Инвентарь</a></li><li><a href="#/profile">Профиль</a></li><li><a href="#/base">База подарков</a></li><li><a href="#/attrs">Фоны и символы</a></li><li><a href="#/pass">Black Pass</a></li></ul></div>
+ <div><h5>Данные</h5><ul><li><a href="#/sources">Источники и права</a></li><li><a href="https://fragment.com/gifts" target="_blank" rel="noopener">fragment.com/gifts</a></li><li id="snap"></li></ul></div>
+</div></footer>
+<div id="toasts"></div>
+<script src="assets/vendor/lottie.min.js"></script><script src="data.js?v=7"></script><script src="app.js?v=7"></script>
+</body></html>
