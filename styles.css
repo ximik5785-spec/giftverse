@@ -894,7 +894,6 @@ img{-webkit-user-drag:none}
 .crm.pop{animation:crpop .35s var(--ease)}@keyframes crpop{0%{transform:scale(1.18)}100%{transform:scale(1)}}
 .crrk{transition:opacity .25s}
 /* ---- performance: phones and Telegram WebView ---- */
-.it,.case{content-visibility:auto;contain-intrinsic-size:auto 260px}
 @media(pointer:coarse),(max-width:760px){
  *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
  .bob,.flo,.case.cs2 .comp img:nth-child(1),.rays,.pat,.snow,.drift,[class*="spin"]{animation:none!important}
@@ -903,3 +902,31 @@ img{-webkit-user-drag:none}
  .hero .flo .bob img{filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))!important}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* ---- v32: case cards in the RubUP / GiftBoost spirit: gift art without backgrounds ---- */
+.case.cs3{--c:14px;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 10px 12px;background:linear-gradient(180deg,color-mix(in srgb,var(--k1) 7%,var(--p1)),var(--p1));border:1px solid rgba(255,255,255,.06);border-radius:18px;overflow:hidden;transition:transform .3s var(--ease),border-color .3s,box-shadow .3s;clip-path:none}
+.case.cs3:before{content:"";position:absolute;left:18%;right:18%;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--k1),transparent);opacity:.8}
+.case.cs3:hover{border-color:color-mix(in srgb,var(--k1) 45%,transparent);box-shadow:0 16px 40px -18px color-mix(in srgb,var(--k1) 70%,transparent)}
+.case.cs3:active{transform:scale(.97)!important;transition:transform .12s}
+.case.cs3 .art{position:relative;width:100%;aspect-ratio:1/.86;display:block}
+.case.cs3 .halo{position:absolute;left:50%;top:50%;width:72%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--k1) 42%,transparent) 0,color-mix(in srgb,var(--k1) 12%,transparent) 45%,transparent 70%);transition:transform .5s var(--ease),opacity .5s;opacity:.85}
+.case.cs3 .fl{position:absolute;left:28%;right:28%;bottom:4%;height:10%;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.55),transparent 70%)}
+.case.cs3 img{position:absolute;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.case.cs3 img.mn{left:50%;top:48%;width:64%;height:auto;transform:translate(-50%,-50%);z-index:2;transition:transform .5s var(--ease)}
+.case.cs3 img.sd{width:36%;top:44%;opacity:.55;z-index:1;transition:transform .5s var(--ease),opacity .4s}
+.case.cs3 img.sd.l{left:2%;transform:translateY(-50%) rotate(-14deg)}
+.case.cs3 img.sd.r{right:2%;transform:translateY(-50%) rotate(14deg)}
+.case.cs3:hover img.mn{transform:translate(-50%,-56%) scale(1.06)}
+.case.cs3:hover img.sd.l{transform:translate(-6%,-52%) rotate(-20deg);opacity:.8}
+.case.cs3:hover img.sd.r{transform:translate(6%,-52%) rotate(20deg);opacity:.8}
+.case.cs3:hover .halo{transform:translate(-50%,-50%) scale(1.15);opacity:1}
+.case.cs3 .tg{position:absolute;top:10px;left:10px;font-family:var(--fh);font-size:10px;padding:3px 8px;border-radius:999px;background:var(--k1);color:#05060a;font-weight:700;z-index:3}
+.case.cs3 .op{position:absolute;top:10px;right:10px;font-size:10px;color:var(--mut);font-family:var(--fm);z-index:3}
+.case.cs3 h3{font-family:var(--fh);font-weight:400;font-size:14px;text-transform:uppercase;margin-top:4px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.case.cs3 .pr{margin-top:8px;display:inline-flex;align-items:center;justify-content:center;min-width:62%;padding:7px 12px;border-radius:999px;background:color-mix(in srgb,var(--k1) 16%,transparent);border:1px solid color-mix(in srgb,var(--k1) 50%,transparent);color:#fff;font-family:var(--fh);font-size:13px;transition:background .25s,color .25s}
+.case.cs3:hover .pr{background:var(--k1);color:#05060a}
+.case.cs3 .mt2{margin-top:6px;font-size:10.5px;color:var(--mut)}
+@media(hover:hover){.case.cs3 img.mn{animation:csfl 5s ease-in-out infinite;animation-delay:var(--d,0s)}}
+@media(pointer:coarse),(max-width:760px){.case.cs3{border-radius:16px;padding:10px 8px 10px}.case.cs3 h3{font-size:12.5px}.case.cs3 .pr{font-size:12px;padding:6px 10px}.case.cs3 img.mn{animation:none!important}}
+/* case page hero: gifts without the pattern background */
+.chero .pat{display:none}

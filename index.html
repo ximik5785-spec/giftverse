@@ -4,7 +4,7 @@
 <meta charset="utf-8"><script src="https://telegram.org/js/telegram-web-app.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>MILKEYS — коллекционная платформа подарков Telegram</title>
 <meta name="description" content="MILKEYS: бесплатные кейсы, апгрейды, контракты, мины, краш, испытания и выставки настоящих подарков Telegram.">
-<link rel="stylesheet" href="assets/fonts.css?v=15"><link rel="stylesheet" href="styles.css?v=31">
+<link rel="stylesheet" href="assets/fonts.css?v=15"><link rel="stylesheet" href="styles.css?v=32">
 </head>
 <body>
 <div id="loader"><div class="ld"><div class="logo"><span class="lm"><i></i><i></i><i></i></span><b>MIL</b><span>KEYS</span></div><div class="ld-bar"><b id="ldb"></b></div><div class="ld-t" id="ldt">Загрузка коллекции</div></div></div>
@@ -32,8 +32,8 @@
  <div><h5>Данные</h5><ul><li><a href="#/sources">Источники и права</a></li><li><a href="https://fragment.com/gifts" target="_blank" rel="noopener">fragment.com/gifts</a></li><li id="snap"></li></ul></div>
 </div></footer>
 <div id="toasts"></div>
-<script src="assets/vendor/lottie.min.js"></script><script src="data.js?v=16"></script><script src="data2.js?v=1"></script><script>/* models are packed into one file: one request instead of 6.7 MB of base64 inside data.js */
-(function(){var P=window.GV_PACK,D=window.GV_DATA;function go(){var s=document.createElement('script');s.src='app.js?v=31';document.body.appendChild(s)}
-function fix(U){D.items.forEach(function(it){['model','symbol'].forEach(function(k){var f=it[k].file;if(typeof f==='string'&&f.charAt(0)==='@'){var u=U&&U[+f.slice(1)];it[k].file=u||(k==='model'?it.img:'')}})})}
+<script src="assets/vendor/lottie.min.js"></script><script src="data.js?v=17"></script><script src="data2.js?v=2"></script><script>/* models are packed into one file: one request instead of 6.7 MB of base64 inside data.js */
+(function(){var P=window.GV_PACK,D=window.GV_DATA;function go(){var s=document.createElement('script');s.src='app.js?v=32';document.body.appendChild(s)}
+function fix(U){if(!U)return;D.items.forEach(function(it){['model','symbol'].forEach(function(k){var r=it[k].ref;if(typeof r==='number'&&U[r])it[k].file=U[r]})})}
 if(!P||!D){go();return}fetch(P.u).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(b){fix(P.o.map(function(o,i){return URL.createObjectURL(new Blob([new Uint8Array(b,o,P.l[i])],{type:'image/webp'}))}))}).catch(function(){fix(null)}).then(go)})();</script>
 </body></html>
