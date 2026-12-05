@@ -167,13 +167,13 @@ function playAnim(el,it){return loadAnim(it).then(data=>{el.innerHTML='';return 
  for(let i=0;i<n;i++)P.push({x:Math.random(),y:Math.random(),vy:-Math.random()*.0004-.00005,vx:(Math.random()-.5)*.0002,r:Math.random()*1.5+.3,c:Math.random()<.55?'198,255,61':'139,92,255',a:Math.random()*.5+.15});
  (function f(){x.clearRect(0,0,W,H);for(const p of P){p.x+=p.vx;p.y+=p.vy;if(p.y<-.02){p.y=1.02;p.x=Math.random()}x.beginPath();x.rect(p.x*W,p.y*H,p.r*2*devicePixelRatio,p.r*2*devicePixelRatio);x.fillStyle=`rgba(${p.c},${p.a})`;x.fill()}if(!RM)requestAnimationFrame(f)})()})();
 /* nav + tape */
-const NAV=[['cases','#/','Кейсы',I.case],['upgrade','#/upgrade','Апгрейд',I.up],['contract','#/contract','Контракт',I.con],['mines','#/mines','Мины',sv('<circle cx="11" cy="14" r="6.5"/><path d="M15.5 9.5l2-2M17 6l1-1M19 8l1-.5"/>')],['crash','#/crash','Краш',sv('<path d="M14 4c3-1 6 0 6 0s1 3 0 6l-6 6-6-6z"/><path d="M8 10l-4 1 3 3M14 16l-1 4-3-3M6 18l-2 2"/><circle cx="15.5" cy="8.5" r="1.5"/>')],['pass','#/pass','Black Pass',I.star]];
+const NAV=[['cases','#/','Кейсы',I.case],['upgrade','#/upgrade','Апгрейд',I.up],['contract','#/contract','Контракт',I.con],['mines','#/mines','Мины',sv('<circle cx="11" cy="14" r="6.5"/><path d="M15.5 9.5l2-2M17 6l1-1M19 8l1-.5"/>')],['crash','#/crash','Ракетка',sv('<path d="M14 4c3-1 6 0 6 0s1 3 0 6l-6 6-6-6z"/><path d="M8 10l-4 1 3 3M14 16l-1 4-3-3M6 18l-2 2"/><circle cx="15.5" cy="8.5" r="1.5"/>')],['pass','#/pass','Black Pass',I.star]];
 $('#links').innerHTML=NAV.map(n=>`<a href="${n[1]}" data-r="${n[0]}">${n[3]}${n[2]}</a>`).join('');
 const GMENU=document.body.appendChild(Object.assign(document.createElement('div'),{className:'gmenu cut',id:'gmenu'}));
 function menuHtml(){const n=refN(),av=refAvail();return`<div class="gm-nav">${NAV.map(x=>`<a href="${x[1]}">${x[3]}${x[2]}</a>`).join('')}</div><a href="#/ref" class="gm-ref">${I.star}<span>Рефералы<small>${av?'Реферальный кейс доступен: '+av:`Приглашено ${n%REF_NEED} из ${REF_NEED} друзей`}</small></span></a><a href="#/case/ref">${I.case}<span>Реферальный кейс</span></a><a href="#/profile">${I.gift}<span>Профиль</span></a><a href="#/inventory">${I.box}<span>Инвентарь</span></a><a href="#/withdraw">${I.gift}<span>Вывод подарков</span></a><a href="#" data-promo>${I.star}<span>Промокод</span></a><a href="#" data-dep>${I.case}<span>Пополнить</span></a>`}
 $('#burger').onclick=e=>{e.stopPropagation();if(!GMENU.classList.contains('open'))GMENU.innerHTML=menuHtml();GMENU.classList.toggle('open');$('#burger').classList.toggle('on',GMENU.classList.contains('open'))};
 /* mobile bottom tab bar */
-const TABS=[['#/','Кейсы',I.case,p=>p==='/'||p.startsWith('/case')],['#/upgrade','Апгрейд',I.up,p=>p==='/upgrade'],['#/contract','Контракт',I.con,p=>p==='/contract'||p==='/craft'],['#/mines','Мины',NAV[3][3],p=>p==='/mines'||p==='/battles'],['#/crash','Краш',NAV[4][3],p=>p==='/crash'],['#/inventory','Инвентарь',I.box,p=>p==='/inventory']];
+const TABS=[['#/','Кейсы',I.case,p=>p==='/'||p.startsWith('/case')],['#/upgrade','Апгрейд',I.up,p=>p==='/upgrade'],['#/contract','Контракт',I.con,p=>p==='/contract'||p==='/craft'],['#/mines','Мины',NAV[3][3],p=>p==='/mines'||p==='/battles'],['#/crash','Ракетка',NAV[4][3],p=>p==='/crash'],['#/inventory','Инвентарь',I.box,p=>p==='/inventory']];
 document.body.appendChild(Object.assign(document.createElement('nav'),{className:'tabbar',id:'tabbar',innerHTML:TABS.map((t,i)=>`<a href="${t[0]}">${t[2]}<span>${t[1]}</span>${i===TABS.length-1?'<b class="tb-n" id="tbInv"></b>':''}</a>`).join('')}));
 function updTabs(){try{const p=(location.hash.slice(1)||'/').split('?')[0];$$('#tabbar a').forEach((a,i)=>a.classList.toggle('on',TABS[i][3](p)));const n=$('#tbInv');if(n){const c=S.d.inv.length;n.textContent=c>99?'99+':c;n.style.display=c?'':'none'}}catch(e){}}
 addEventListener('hashchange',updTabs);updTabs();
@@ -590,86 +590,118 @@ P.mines.mount=()=>{const bi=$('#mnBet');if(bi)bi.onchange=()=>{mn.bet=Math.max(.
   if(g.mines.includes(i)){g.over=true;g.hit=i;g.win=0;S.d.st.battles++;S.log('mines',null,'мина · −'+ft(g.bet)+' TON');flash('lose');SND.boom();render(true);return}
   g.open.push(i);SND.t(900+g.open.length*60,.12,'triangle',.06);if(g.open.length===25-g.m)return cash();render(true)})};
 const xf=x=>(+x).toFixed(2).replace('.',',');
-/* crash (rocket): the multiplier grows from ×1,00 until the rocket explodes; cash out before it does.
-   Crash point: P(rocket reaches ×X) = crashEdge / X. A flying round is saved and resolved even after a reload. */
-const CR_K=.12,crM=t=>Math.exp(CR_K*Math.max(0,t));
-const CR_ROCKET='<img src="assets/rocket.webp?v=1" alt="MILCASE" draggable="false">';
-let cr={bet:1,auto:2,tick:0,raf:0};
+/* crash «Ракетка», round-based like RubUP: betting phase -> flight -> explosion -> next round.
+   Fairness: before take-off the round shows SHA-256(seed); after the explosion the seed is revealed.
+   Crash point = floor(edge*100/(1-h))/100, h = first 52 bits of SHA-256('crash:'+seed). P(reach ×X) = edge/X. */
+const CR_K=.12,crM=t=>Math.exp(CR_K*Math.max(0,t)),CR_BET_MS=7000,CR_END_MS=2600;
+const CR_ROCKET='<img src="assets/rocket.webp?v=2" alt="MILCASE" draggable="false">';
+let cr={bet:1,auto:2,tick:0,raf:0,R:null,auto_on:false,q:null,boom:0,busy:false};
 const crFix=x=>Math.max(.1,Math.min(100000,Math.round((+x||0)*100)/100));
-function crRound(){const r=S.d.cr;return r&&r.bet>0&&r.crash>=1&&r.t0?r:null}
-function crNew(){const r=rnd();let x=Math.floor(CFG.crashEdge/(1-r)*100)/100;if(!(x>=1))x=1;return Math.min(x,CFG.crashMax||1000)}
-function crCash(at){const r=crRound();if(!r||r.cashed)return;const m=Math.floor(Math.min(at,r.crash)*100)/100;if(m<1.01)return;const w=Math.round(r.bet*m*10000)/10000;r.cashed=true;r.cx=m;r.win=w;S.save();addTon(w);if(m>=2)bpInc('crashBig');S.log('crash',null,'выигрыш '+ft(w)+' TON · ×'+m.toFixed(2));SND.win();toast(`Краш: забрано ${ft(w)} TON на ×${xf(m)}`,null,'+'+ft(w));const st=$('#crStage');if(st)burst(st,'#c6ff3d',60,260);checkAch()}
-function crEnd(){const r=crRound();if(!r)return;S.d.cr=null;S.d.crh=[r.crash].concat(S.d.crh||[]).slice(0,20);S.d.st.battles++;if(r.cashed){if(r.cx>=3)S.d.st.wins++}else{S.log('crash',null,'взрыв на ×'+r.crash.toFixed(2)+' · −'+ft(r.bet)+' TON')}S.save();
- cr.last={crash:r.crash,cashed:!!r.cashed,cx:r.cx,win:r.win,bet:r.bet,t:Date.now()};cr.boom=Date.now();
- const onPage=location.hash.startsWith('#/crash');if(!r.cashed){SND.boom();if(onPage)flash('lose')}
- if(onPage){const st=$('#crStage');if(st)st.classList.add('boom');setTimeout(()=>{if(location.hash.startsWith('#/crash'))render(true)},1500)}}
-function crTick(){const r=crRound();if(!r){clearInterval(cr.tick);cr.tick=0;return}const m=crM((Date.now()-r.t0)/1000);
- if(!r.cashed&&r.auto>=1.01&&m>=r.auto&&r.crash>=r.auto)crCash(r.auto);
- if(m>=r.crash){clearInterval(cr.tick);cr.tick=0;crEnd()}}
-function crStartTick(){if(!cr.tick&&crRound()){cr.tick=setInterval(crTick,50);crTick()}}
-P.crash=()=>{const r=crRound(),live=!!r,H=(S.d.crh||[]).slice(0,16),L=cr.last&&Date.now()-cr.last.t<15000?cr.last:null;const bet=live?r.bet:cr.bet,auto=live?r.auto:cr.auto;
- const chance=auto>=1.01?Math.min(1,CFG.crashEdge/auto):0;
- return`<div class="wrap">${ph('Краш','Краш <em>Rocket</em>','Сделайте ставку и запустите ракету. Множитель растёт, пока ракета летит: заберите выигрыш до взрыва. Автовывод заберёт ставку сам, когда множитель дойдёт до заданного значения.')}
+const crHex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function crSha(s){try{return crHex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))}catch(e){return null}}
+function crFromHash(h){const v=parseInt(h.slice(0,13),16)/2**52;let x=Math.floor(CFG.crashEdge*100/(1-v))/100;if(!(x>=1))x=1;return Math.min(x,CFG.crashMax||1000)}
+async function crPrepare(n){const b=new Uint8Array(16);crypto.getRandomValues(b);const seed=crHex(b);const hash=await crSha(seed),hc=await crSha('crash:'+seed);
+ const crash=hc?crFromHash(hc):(()=>{let x=Math.floor(CFG.crashEdge/(1-rnd())*100)/100;return Math.min(Math.max(1,x),CFG.crashMax||1000)})();return{n,seed,hash:hash||'—',crash}}
+const crSave=()=>{S.d.cr=cr.R&&(cr.R.bet||cr.R.phase!=='end')?cr.R:null;S.save()};
+const crOnPage=()=>location.hash.startsWith('#/crash');
+async function crNewRound(){if(cr.busy)return;cr.busy=true;try{const n=(S.d.crn||0)+1;S.d.crn=n;const p=await crPrepare(n);
+ cr.R={...p,phase:'bet',betEnd:Date.now()+CR_BET_MS,t0:0,bet:null};cr.boom=0;
+ const q=cr.q||(cr.auto_on?{amt:cr.bet,auto:cr.auto}:null);cr.q=null;if(q)crPlace(q.amt,q.auto,true);
+ crSave();crStartTick();if(crOnPage())render(true)}finally{cr.busy=false}}
+function crPlace(amt,auto,silent){const R=cr.R;if(!R||R.phase!=='bet'||R.bet)return false;amt=crFix(amt);if(!spend(amt)){if(cr.auto_on){cr.auto_on=false;toast('Автоставка выключена: не хватает TON')}return false}
+ R.bet={amt,auto:auto>=1.01?auto:0,cashed:false};S.d.st.crash=(S.d.st.crash||0)+1;bpInc('crash');S.log('crash',null,'раунд #'+R.n+' · ставка '+ft(amt)+' TON'+(R.bet.auto?' · автовывод ×'+R.bet.auto:''));if(!silent)SND.whoosh();crSave();return true}
+function crCancel(){const R=cr.R;if(!R||R.phase!=='bet'||!R.bet)return;addTon(R.bet.amt);R.bet=null;S.d.st.crash=Math.max(0,(S.d.st.crash||1)-1);crSave();SND.click()}
+function crCash(at){const R=cr.R;if(!R||!R.bet||R.bet.cashed||R.phase!=='fly')return;const m=Math.floor(Math.min(at,R.crash)*100)/100;if(m<1.01)return;const w=Math.round(R.bet.amt*m*10000)/10000;
+ Object.assign(R.bet,{cashed:true,cx:m,win:w});crSave();addTon(w);if(m>=2)bpInc('crashBig');S.log('crash',null,'раунд #'+R.n+' · выигрыш '+ft(w)+' TON · ×'+m.toFixed(2));SND.win();toast(`Ракетка: забрано ${ft(w)} TON на ×${xf(m)}`,null,'+'+ft(w));const st=$('#crStage');if(st)burst(st,'#c6ff3d',60,260);checkAch()}
+function crEnd(){const R=cr.R;if(!R)return;R.phase='end';R.endAt=Date.now();S.d.crh=[{x:R.crash,n:R.n,seed:R.seed,hash:R.hash}].concat((S.d.crh||[]).filter(h=>typeof h==='object')).slice(0,30);
+ if(R.bet){S.d.st.battles++;if(R.bet.cashed){if(R.bet.cx>=3)S.d.st.wins++}else S.log('crash',null,'раунд #'+R.n+' · взрыв на ×'+R.crash.toFixed(2)+' · −'+ft(R.bet.amt)+' TON');
+  S.d.crb=[{n:R.n,amt:R.bet.amt,cx:R.bet.cashed?R.bet.cx:0,win:R.bet.win||0,x:R.crash}].concat(S.d.crb||[]).slice(0,12)}
+ cr.boom=Date.now();if(R.bet&&!R.bet.cashed){SND.boom();if(crOnPage())flash('lose')}else if(crOnPage())SND.boom();
+ S.d.cr=null;S.save();if(crOnPage())render(true)}
+function crTick(){const R=cr.R,now=Date.now();if(!R){clearInterval(cr.tick);cr.tick=0;return}
+ if(R.phase==='bet'&&now>=R.betEnd){R.phase='fly';R.t0=R.betEnd;crSave();if(crOnPage())render(true);return}
+ if(R.phase==='fly'){const m=crM((now-R.t0)/1000);if(R.bet&&!R.bet.cashed&&R.bet.auto>=1.01&&m>=R.bet.auto&&R.crash>=R.bet.auto)crCash(R.bet.auto);if(m>=R.crash)crEnd();return}
+ if(R.phase==='end'&&now-R.endAt>=CR_END_MS){if(crOnPage()||cr.auto_on||cr.q){cr.R=null;crNewRound()}else{cr.R=null;clearInterval(cr.tick);cr.tick=0}}}
+function crStartTick(){if(!cr.tick&&cr.R){cr.tick=setInterval(crTick,50);crTick()}}
+/* a round saved before a reload: keep flying it (or settle it if it is already over) */
+try{const R=S.d.cr;if(R&&R.n&&R.crash>=1&&R.seed){if(Array.isArray(S.d.crh)&&typeof S.d.crh[0]==='number')S.d.crh=[];cr.R=R;if(R.phase==='bet'&&!R.bet&&Date.now()>R.betEnd){cr.R=null;S.d.cr=null}else setTimeout(crStartTick,0)}else if(R){/* old single-player round format */if(R.bet>0&&!R.cashed){const T=Math.log(R.crash)/CR_K,el=(Date.now()-R.t0)/1000;if(el>=T){if(R.auto>=1.01&&R.crash>=R.auto)addTon(Math.round(R.bet*R.auto*10000)/10000)}else addTon(R.bet)}S.d.cr=null}
+ if(Array.isArray(S.d.crh)&&S.d.crh.length&&typeof S.d.crh[0]==='number')S.d.crh=S.d.crh.map(x=>({x}))}catch(e){S.d.cr=null}
+function crFair(i){const h=(S.d.crh||[])[i];if(!h)return;const m=modal(`<h3>Раунд #${h.n||'—'} · ×${xf(h.x)}</h3><p class="s">Хеш показан до взлёта, сид открыт после взрыва. Проверка выполняется прямо в вашем браузере.</p>
+ <div class="crfair"><div><span>Хеш SHA-256(сид)</span><code>${esc(h.hash||'—')}</code></div><div><span>Сид</span><code>${esc(h.seed||'—')}</code></div><div><span>Формула</span><code>h = SHA-256("crash:"+сид), первые 52 бита / 2^52; краш = ⌊${CFG.crashEdge}×100/(1−h)⌋/100</code></div></div>
+ <button class="btn btn-a" id="crVer" style="width:100%;margin-top:12px" ${h.seed?'':'disabled'}>Проверить раунд</button><p class="mut" id="crVerR" style="margin-top:8px;font-size:12px"></p>`);
+ const b=$('#crVer',m);if(b)b.onclick=async()=>{const hh=await crSha(h.seed),hc=await crSha('crash:'+h.seed);const ok1=hh===h.hash,x=hc?crFromHash(hc):0,ok2=Math.abs(x-h.x)<.005;$('#crVerR',m).innerHTML=ok1&&ok2?`<b class="acid">Совпадает:</b> хеш верный, краш ×${xf(x)}`:`<b style="color:#ff5a6a">Не совпадает</b> (хеш ${ok1?'верный':'другой'}, расчёт ×${xf(x)})`}}
+P.crash=()=>{if(!cr.R&&!cr.busy)setTimeout(crNewRound,0);const R=cr.R,ph2=R?R.phase:'wait',B=R&&R.bet,H=(S.d.crh||[]).slice(0,20),MY=(S.d.crb||[]).slice(0,8);
+ const chance=cr.auto>=1.01?Math.min(1,CFG.crashEdge/cr.auto):0,lock=!!B&&ph2!=='end';
+ let btn;if(ph2==='bet')btn=B?`<button class="btn btn-g" id="crCancel" style="width:100%">Отменить ставку ${ft(B.amt)} TON</button>`:`<button class="btn btn-a" id="crGo" style="width:100%">Поставить ${ft(cr.bet)} TON</button>`;
+ else if(ph2==='fly'&&B&&!B.cashed)btn=`<button class="btn btn-a crcash" id="crCash" style="width:100%">${TONI} Забрать <span id="crWin">${ft(B.amt)}</span> TON</button>`;
+ else if(B&&B.cashed)btn=`<button class="btn btn-g" style="width:100%" disabled>Забрано ${ft(B.win)} TON на ×${xf(B.cx)}</button>`;
+ else btn=cr.q?`<button class="btn btn-g" id="crUnq" style="width:100%">Ставка ${ft(cr.q.amt)} TON на следующий раунд · отменить</button>`:`<button class="btn btn-a" id="crNext" style="width:100%">Ставка на следующий раунд · ${ft(cr.bet)} TON</button>`;
+ return`<div class="wrap">${ph('Ракетка','Ракетка <em>MILCASE</em>','Раунды идут один за другим: 7 секунд на ставку, затем взлёт. Множитель растёт, пока ракета летит, — заберите выигрыш до взрыва. Точка взрыва определена до взлёта: хеш раунда виден заранее, сид открывается после взрыва.')}
  <div class="crwrap"><div class="mnpanel cut">
-  <div class="f"><label>Ставка, TON</label><input class="inp" id="crBet" type="number" min="0.1" step="0.1" inputmode="decimal" value="${bet}" ${live?'disabled':''}></div>
-  <div class="mnchips">${['½','×2','1','5','10','макс'].map(x=>`<button class="chip" data-cb="${x}" ${live?'disabled':''}>${x}</button>`).join('')}</div>
-  <div class="f" style="margin-top:10px"><label>Автовывод, × (0 — выключен)</label><input class="inp" id="crAuto" type="number" min="0" step="0.1" inputmode="decimal" value="${auto||0}" ${live?'disabled':''}></div>
-  <div class="mnchips">${[0,1.5,2,3,5,10].map(x=>`<button class="chip ${auto===x?'on':''}" data-ca="${x}" ${live?'disabled':''}>${x?'×'+String(x).replace('.',','):'выкл'}</button>`).join('')}</div>
-  <div class="mnstats"><div><span>Шанс дожить до автовывода</span><b>${chance?pctf(chance)+'%':'—'}</b></div><div><span>Выигрыш при автовыводе</span><b class="acid">${auto>=1.01?ft(bet*auto)+' TON':'—'}</b></div></div>
-  ${live?(r.cashed?`<button class="btn btn-g" style="width:100%" disabled>Забрано ${ft(r.win)} TON на ×${xf(r.cx)}</button>`:`<button class="btn btn-a" id="crCash" style="width:100%">${TONI} Забрать <span id="crWin">${ft(r.bet)}</span> TON</button>`):`<button class="btn btn-a" id="crGo" style="width:100%">Запустить за ${ft(cr.bet)} TON</button>`}
+  <div class="f"><label>Ставка, TON</label><input class="inp" id="crBet" type="number" min="0.1" step="0.1" inputmode="decimal" value="${cr.bet}" ${lock?'disabled':''}></div>
+  <div class="mnchips">${['½','×2','1','5','10','макс'].map(x=>`<button class="chip" data-cb="${x}" ${lock?'disabled':''}>${x}</button>`).join('')}</div>
+  <div class="f" style="margin-top:10px"><label>Автовывод, × (0 — выключен)</label><input class="inp" id="crAuto" type="number" min="0" step="0.1" inputmode="decimal" value="${cr.auto||0}" ${lock?'disabled':''}></div>
+  <div class="mnchips">${[0,1.5,2,3,5,10].map(x=>`<button class="chip ${cr.auto===x?'on':''}" data-ca="${x}" ${lock?'disabled':''}>${x?'×'+String(x).replace('.',','):'выкл'}</button>`).join('')}</div>
+  <label class="crtg"><input type="checkbox" id="crAB" ${cr.auto_on?'checked':''}><span>Автоставка каждый раунд</span></label>
+  <div class="mnstats"><div><span>Шанс дожить до автовывода</span><b>${chance?pctf(chance)+'%':'—'}</b></div><div><span>Выигрыш при автовыводе</span><b class="acid">${cr.auto>=1.01?ft(cr.bet*cr.auto)+' TON':'—'}</b></div></div>
+  ${btn}
   <p class="mut" style="font-size:11px;margin-top:8px">Баланс: ${ft(S.d.ton)} TON. Шанс, что ракета долетит до ×X, равен ${String(CFG.crashEdge).replace('.',',')} / X.</p>
-  ${!live&&L?`<div class="mnres ${L.cashed?'win':'lose'}">${L.cashed?`Выигрыш ${ft(L.win)} TON на ×${xf(L.cx)} · ракета взорвалась на ×${xf(L.crash)}`:`Взрыв на ×${xf(L.crash)}. Ставка ${ft(L.bet)} TON сгорела`}</div>`:''}</div>
- <div class="crstage cut ${live?'fly':''}" id="crStage"><div class="crhist">${H.length?H.map(x=>`<i class="${x>=10?'g':x>=2?'w':'l'}">×${xf(x)}</i>`).join(''):'<span class="mut">Здесь появится история полётов</span>'}</div>
-  <canvas id="crCv"></canvas><div class="crrk" id="crRk">${CR_ROCKET}</div><div class="crm" id="crM">${live?'':L?'×'+xf(L.crash):'×1,00'}</div><div class="crmsg" id="crMsg">${live?'':'Ракета на старте'}</div></div></div></div>`};
-P.crash.mount=()=>{crStartTick();
- const set=()=>{render(true)};
+  ${MY.length?`<div class="crmy"><span>Мои ставки</span>${MY.map(b=>`<div><i>#${b.n}</i><b>${ft(b.amt)} TON</b><em class="${b.cx?'w':'l'}">${b.cx?'×'+xf(b.cx)+' · +'+ft(b.win):'взрыв ×'+xf(b.x)}</em></div>`).join('')}</div>`:''}</div>
+ <div><div class="crstage cut ${ph2==='fly'?'fly':''} ${ph2==='end'?'boom':''}" id="crStage"><div class="crhist">${H.length?H.map((h,i)=>`<i class="${h.x>=10?'g':h.x>=2?'w':'l'}" data-fair="${i}">×${xf(h.x)}</i>`).join(''):'<span class="mut">Здесь появится история раундов</span>'}</div>
+  <canvas id="crCv"></canvas><div class="crrk" id="crRk">${CR_ROCKET}</div><div class="crm" id="crM">${ph2==='end'?'×'+xf(R.crash):'×1,00'}</div><div class="crmsg" id="crMsg">${ph2==='end'?'Взрыв!':''}</div>
+  ${ph2==='bet'?`<div class="crbar"><i id="crBar"></i></div>`:''}<div class="crhash">${R?`Раунд #${R.n} · хеш ${esc((R.hash||'').slice(0,16))}…`:'Готовим раунд…'}</div></div></div></div></div>`};
+P.crash.mount=()=>{crStartTick();const set=()=>render(true);
  const bi=$('#crBet');if(bi)bi.onchange=()=>{cr.bet=crFix(bi.value);set()};
  const ai=$('#crAuto');if(ai)ai.onchange=()=>{const v=Math.round((parseFloat(ai.value)||0)*100)/100;cr.auto=v<1.01?0:Math.min(v,CFG.crashMax||1000);set()};
  $$('[data-cb]').forEach(b=>b.onclick=()=>{const x=b.dataset.cb;cr.bet=crFix(x==='½'?cr.bet/2:x==='×2'?cr.bet*2:x==='макс'?Math.floor(S.d.ton*100)/100:+x);SND.click();set()});
  $$('[data-ca]').forEach(b=>b.onclick=()=>{cr.auto=+b.dataset.ca;SND.click();set()});
- const go=$('#crGo');if(go)go.onclick=()=>{if(crRound())return;cr.bet=crFix(cr.bet);if(!spend(cr.bet))return;S.d.cr={bet:cr.bet,auto:cr.auto>=1.01?cr.auto:0,crash:crNew(),t0:Date.now()+2000,cashed:false};S.d.st.crash=(S.d.st.crash||0)+1;S.save();bpInc('crash');S.log('crash',null,'ставка '+ft(cr.bet)+' TON'+(cr.auto>=1.01?' · автовывод ×'+cr.auto:''));SND.whoosh();cr.last=null;cr.boom=0;render(true)};
- const cb=$('#crCash');if(cb)cb.onclick=()=>{const r=crRound();if(!r||r.cashed||Date.now()<r.t0)return;const m=crM((Date.now()-r.t0)/1000);if(m>=r.crash)return;crCash(m);render(true)};
- const cv=$('#crCv'),st=$('#crStage'),rk=$('#crRk'),mEl=$('#crM'),msg=$('#crMsg'),win=$('#crWin');if(!cv||!st)return;const x=cv.getContext('2d');
+ const ab=$('#crAB');if(ab)ab.onchange=()=>{cr.auto_on=ab.checked;if(ab.checked&&cr.R&&cr.R.phase==='bet'&&!cr.R.bet)crPlace(cr.bet,cr.auto);set()};
+ const go=$('#crGo');if(go)go.onclick=()=>{if(crPlace(cr.bet,cr.auto))set()};
+ const cc=$('#crCancel');if(cc)cc.onclick=()=>{crCancel();set()};
+ const nx=$('#crNext');if(nx)nx.onclick=()=>{if(S.d.ton<crFix(cr.bet)){toast('Недостаточно TON');return}cr.q={amt:crFix(cr.bet),auto:cr.auto};SND.click();set()};
+ const uq=$('#crUnq');if(uq)uq.onclick=()=>{cr.q=null;set()};
+ const cb=$('#crCash');if(cb)cb.onclick=()=>{const R=cr.R;if(!R||R.phase!=='fly')return;const m=crM((Date.now()-R.t0)/1000);if(m>=R.crash)return;crCash(m);set()};
+ $$('[data-fair]').forEach(b=>b.onclick=()=>crFair(+b.dataset.fair));
+ const cv=$('#crCv'),st=$('#crStage'),rk=$('#crRk'),mEl=$('#crM'),msg=$('#crMsg'),bar=$('#crBar');if(!cv||!st)return;const x=cv.getContext('2d');
  const LOW=matchMedia('(pointer:coarse)').matches,DPR=Math.min(devicePixelRatio||1,LOW?1.5:2);
  const stars=Array.from({length:LOW?45:80},()=>({x:Math.random(),y:Math.random(),z:.25+Math.random()*.75}));
- const parts=[];let prev=performance.now(),pos=null,boomDone=0,shake=0,lastInt=1,cd=-1;
- const spawn=(px,py,vx,vy,life,size,col,kind)=>{if(parts.length<(LOW?140:260))parts.push({x:px,y:py,vx,vy,life,max:life,size,col,kind})};
+ const parts=[];let prev=performance.now(),pos=null,boomDone=cr.R&&cr.R.phase==='end'?cr.boom:0,shake=0,lastInt=1,cd=-1;
+ if(boomDone)rk.style.opacity='0';
+ const spawn=(px,py,vx,vy,life,size,kind)=>{if(parts.length<(LOW?140:260))parts.push({x:px,y:py,vx,vy,life,max:life,size,kind})};
  const mCol=m=>m>=10?'#ff4fd8':m>=5?'#ffb547':m>=2?'#c6ff3d':'#ffffff';
- const draw=now=>{const dt=Math.min(.05,(now-prev)/1000);prev=now;const W=st.clientWidth,H=st.clientHeight;if(!W||!H)return;
+ const draw=now=>{const dt=Math.min(.05,(now-prev)/1000);prev=now;const W=st.clientWidth,H=st.clientHeight;if(!W||!H)return;const half=(rk.offsetWidth||72)/2;
   if(cv.width!==Math.round(W*DPR)||cv.height!==Math.round(H*DPR)){cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR)}
-  const r=crRound(),t=r?(Date.now()-r.t0)/1000:0,fly=r&&t>=0,m=fly?Math.min(crM(t),r.crash):1;
+  const R=cr.R,phase=R?R.phase:'wait',t=R&&R.t0?(Date.now()-R.t0)/1000:0,fly=phase==='fly',m=fly?Math.min(crM(t),R.crash):phase==='end'?R.crash:1;
   x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,W,H);
   if(shake>0){shake=Math.max(0,shake-dt*2.2);x.translate((Math.random()-.5)*14*shake,(Math.random()-.5)*14*shake)}
-  /* stars: speed grows with the multiplier */
   const sp=fly?.04+Math.min(.5,Math.log(m)*.12):.012;x.fillStyle='#fff';
   for(const s of stars){s.x-=sp*s.z*dt*1.4;s.y+=sp*s.z*dt*.9;if(s.x<0){s.x+=1;s.y=Math.random()}if(s.y>1){s.y-=1;s.x=Math.random()}
-   x.globalAlpha=.25+s.z*.6;const L=fly?Math.min(18,sp*s.z*60):0;if(L>2){x.fillRect(s.x*W,s.y*H,L,1.2*s.z+.3)}else x.fillRect(s.x*W,s.y*H,1.6*s.z,1.6*s.z)}
-  x.globalAlpha=1;const pad=30,top=46,gw=W-pad*2,gh=H-pad-top;
+   x.globalAlpha=.25+s.z*.6;const L=fly?Math.min(18,sp*s.z*60):0;if(L>2)x.fillRect(s.x*W,s.y*H,L,1.2*s.z+.3);else x.fillRect(s.x*W,s.y*H,1.6*s.z,1.6*s.z)}
+  x.globalAlpha=1;const pad=30,top=46,gw=W-pad*2,gh=H-pad-top-24;
   x.strokeStyle='rgba(255,255,255,.05)';x.lineWidth=1;for(let i=1;i<5;i++){const yy=top+gh*i/5;x.beginPath();x.moveTo(pad,yy);x.lineTo(W-pad,yy);x.stroke()}
-  if(r&&!fly){const left=-t;const n=Math.ceil(left);if(n!==cd){cd=n;if(n>0)SND.t(520+n*80,.09,'square',.05)}mEl.textContent=n>0?String(n):'Пуск!';mEl.style.color='#fff';msg.textContent='Старт через '+left.toFixed(1)+' c';
-   pos={ex:pad+18,ey:H-pad-24,ang:-Math.PI/4};spawn(pos.ex-22+Math.random()*8,pos.ey+20,(Math.random()-.5)*30,40+Math.random()*30,.45,6+Math.random()*4,'smoke')}
-  else if(fly){const tMax=Math.max(6,t*1.15),mMax=Math.max(2,m*1.25),px=tt=>pad+gw*tt/tMax,py=mm=>H-pad-gh*(mm-1)/(mMax-1);
-   const col=mCol(m),g=x.createLinearGradient(pad,H,W-pad,top);g.addColorStop(0,'#8b5cff');g.addColorStop(1,col);
-   x.beginPath();x.moveTo(px(0),py(1));const n=48;for(let i=1;i<=n;i++){const tt=t*i/n;x.lineTo(px(tt),py(Math.min(crM(tt),r.crash)))}
+  const base=H-pad-24;
+  if(phase==='bet'||phase==='wait'){const left=R?Math.max(0,(R.betEnd-Date.now())/1000):0,n=Math.ceil(left);if(R&&n!==cd){cd=n;if(n>0&&n<=3)SND.t(520+n*80,.09,'square',.05)}
+   mEl.textContent=R?(left>0?left.toFixed(1)+' c':'Пуск!'):'…';mEl.style.color='#fff';msg.textContent=R?(R.bet?`Ваша ставка ${ft(R.bet.amt)} TON принята`:'Приём ставок'):'Готовим раунд';if(bar&&R)bar.style.width=(left/(CR_BET_MS/1000)*100)+'%';
+   pos={ex:pad+half*.6,ey:base-half*.6,ang:-Math.PI/4};rk.style.opacity='1';if(Math.random()<.5)spawn(pos.ex-half*.55+Math.random()*8,pos.ey+half*.55,(Math.random()-.5)*30,30+Math.random()*30,.6,6+Math.random()*4,'smoke')}
+  else if(fly||phase==='end'){const tt0=fly?t:Math.log(R.crash)/CR_K,tMax=Math.max(6,tt0*1.15),mMax=Math.max(2,m*1.25),px=q=>pad+gw*q/tMax,py=mm=>base-gh*(mm-1)/(mMax-1);
+   const col=phase==='end'?'#ff5a6a':mCol(m),g=x.createLinearGradient(pad,H,W-pad,top);g.addColorStop(0,'#8b5cff');g.addColorStop(1,col);
+   x.beginPath();x.moveTo(px(0),py(1));const n=48;for(let i=1;i<=n;i++){const q=tt0*i/n;x.lineTo(px(q),py(Math.min(crM(q),R.crash)))}
    x.save();x.globalAlpha=.25;x.lineWidth=10;x.strokeStyle=g;x.lineCap='round';x.stroke();x.restore();x.lineWidth=3.5;x.strokeStyle=g;x.stroke();
-   x.lineTo(px(t),H-pad);x.lineTo(px(0),H-pad);x.closePath();const fg=x.createLinearGradient(0,top,0,H);fg.addColorStop(0,'rgba(198,255,61,.16)');fg.addColorStop(1,'rgba(139,92,255,0)');x.fillStyle=fg;x.fill();
-   const ex=px(t),ey=py(m),t2=Math.max(0,t-.12),ang=Math.atan2(ey-py(Math.min(crM(t2),r.crash)),Math.max(.5,ex-px(t2)));pos={ex,ey,ang};
-   const tx=ex-Math.cos(ang)*32,ty=ey-Math.sin(ang)*32,bx=-Math.cos(ang),by=-Math.sin(ang),k=1+Math.min(2,Math.log(m));
-   for(let i=0;i<(LOW?2:3);i++)spawn(tx,ty,bx*(90+Math.random()*80)*k+(Math.random()-.5)*50,by*(90+Math.random()*80)*k+(Math.random()-.5)*50,.28+Math.random()*.15,5+Math.random()*5,'flame');
-   if(Math.random()<.6)spawn(tx,ty,bx*40+(Math.random()-.5)*30,by*40+(Math.random()-.5)*30,1.1,7,'smoke');
-   const fi=Math.floor(m);if(fi>lastInt){lastInt=fi;SND.t(700+Math.min(fi,12)*70,.1,'triangle',.06);mEl.classList.remove('pop');void mEl.offsetWidth;mEl.classList.add('pop')}
-   mEl.textContent='×'+xf(m);mEl.style.color=r.cashed?'var(--acid)':col;msg.textContent=r.cashed?`Забрано ${ft(r.win)} TON на ×${xf(r.cx)}`:r.auto?`Автовывод на ×${xf(r.auto)}`:'Летим! Заберите до взрыва';if(win)win.textContent=ft(r.bet*m)}
-  /* explosion after the round ends */
+   x.lineTo(px(tt0),base);x.lineTo(px(0),base);x.closePath();const fg=x.createLinearGradient(0,top,0,H);fg.addColorStop(0,'rgba(198,255,61,.16)');fg.addColorStop(1,'rgba(139,92,255,0)');x.fillStyle=fg;x.fill();
+   const ex=px(tt0),ey=py(m),t2=Math.max(0,tt0-.12),ang=Math.atan2(ey-py(Math.min(crM(t2),R.crash)),Math.max(.5,ex-px(t2)));pos={ex,ey,ang};
+   if(fly){const tx=ex-Math.cos(ang)*half*.85,ty=ey-Math.sin(ang)*half*.85,bx=-Math.cos(ang),by=-Math.sin(ang),k=1+Math.min(2,Math.log(m));
+    for(let i=0;i<(LOW?2:3);i++)spawn(tx,ty,bx*(90+Math.random()*80)*k+(Math.random()-.5)*50,by*(90+Math.random()*80)*k+(Math.random()-.5)*50,.28+Math.random()*.15,5+Math.random()*5,'flame');
+    if(Math.random()<.6)spawn(tx,ty,bx*40+(Math.random()-.5)*30,by*40+(Math.random()-.5)*30,1.1,7,'smoke');
+    const fi=Math.floor(m);if(fi>lastInt){lastInt=fi;SND.t(700+Math.min(fi,12)*70,.1,'triangle',.06);mEl.classList.remove('pop');void mEl.offsetWidth;mEl.classList.add('pop')}
+    const B=R.bet;mEl.textContent='×'+xf(m);mEl.style.color=B&&B.cashed?'var(--acid)':col;msg.textContent=B?(B.cashed?`Забрано ${ft(B.win)} TON на ×${xf(B.cx)}`:B.auto?`Автовывод на ×${xf(B.auto)}`:'Заберите до взрыва!'):'Летим! Ставка — на следующий раунд';const w=$('#crWin');if(w&&B)w.textContent=ft(B.amt*m)}
+   else{mEl.textContent='×'+xf(R.crash);mEl.style.color='#ff5a6a';msg.textContent=R.bet?(R.bet.cashed?`Вы забрали ${ft(R.bet.win)} TON на ×${xf(R.bet.cx)}`:`Взрыв! Ставка ${ft(R.bet.amt)} TON сгорела`):'Взрыв! Следующий раунд скоро'}}
   if(cr.boom&&cr.boom!==boomDone&&pos){boomDone=cr.boom;shake=1;for(let i=0;i<(LOW?50:90);i++){const a2=Math.random()*Math.PI*2,v=80+Math.random()*320;spawn(pos.ex,pos.ey,Math.cos(a2)*v,Math.sin(a2)*v,.5+Math.random()*.7,4+Math.random()*7,i%3?'flame':'spark')}for(let i=0;i<24;i++){const a2=Math.random()*Math.PI*2,v=30+Math.random()*90;spawn(pos.ex,pos.ey,Math.cos(a2)*v,Math.sin(a2)*v,1.4,12,'smoke')}rk.style.opacity='0'}
-  /* particles */
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;if(q.life<=0){parts.splice(i,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.96;q.vy*=.96;const f=q.life/q.max;
    if(q.kind==='smoke'){x.globalCompositeOperation='source-over';x.fillStyle=`rgba(170,175,195,${.18*f})`;x.beginPath();x.arc(q.x,q.y,q.size*(2.2-f),0,6.283);x.fill()}
    else{x.globalCompositeOperation='lighter';x.fillStyle=q.kind==='spark'?`rgba(255,255,220,${f})`:`rgba(255,${Math.round(90+150*f)},${Math.round(40*f)},${.85*f})`;x.beginPath();x.arc(q.x,q.y,q.size*(.4+f*.6),0,6.283);x.fill()}}
   x.globalCompositeOperation='source-over';
-  if(pos&&(!cr.boom||cr.boom!==boomDone||rk.style.opacity!=='0'))rk.style.transform=`translate(${pos.ex-36}px,${pos.ey-36}px) rotate(${pos.ang*180/Math.PI+43}deg)`;
-  else if(!pos)rk.style.transform=`translate(${pad-18}px,${H-pad-60}px)`};
+  if(pos&&rk.style.opacity!=='0')rk.style.transform=`translate(${pos.ex-half}px,${pos.ey-half}px) rotate(${pos.ang*180/Math.PI+43}deg)`};
  const loop=now=>{draw(now);cr.raf=requestAnimationFrame(loop)};cr.raf=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(cr.raf)}};
-if(crRound())setTimeout(crStartTick,0);
 /* withdraw page (profile section) — demo platform: nothing can be withdrawn; shown honestly */
 /* real gift withdrawal: request goes to the owner in Telegram, gift is sent manually */
 const WD_USER='missed';
