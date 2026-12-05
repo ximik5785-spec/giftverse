@@ -660,7 +660,7 @@ html.tg body{overscroll-behavior:none}
  .tape{position:relative;top:auto}
  .gmenu{top:62px;left:8px;right:8px;width:auto;max-width:none;max-height:calc(100vh - 150px)}
  .gmenu a{padding:13px 12px;font-size:13px}
- .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:120;background:rgba(8,9,13,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line2);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ .tabbar{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:120;background:rgba(8,9,13,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line2);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
  .tabbar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:56px;font-family:var(--fh);font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:#8d92a3;user-select:none;-webkit-user-select:none}
  .tabbar a svg{width:22px;height:22px}
  .tabbar a.on{color:var(--acid)}
@@ -842,3 +842,24 @@ img{-webkit-user-drag:none}
 .tgnick{font-family:var(--fh);font-size:24px;line-height:1.2;color:#fff;margin:4px 0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tgid{font-size:12px;color:var(--mut);margin-bottom:8px}
 #navAvaImg{object-fit:cover}
+
+/* ---- v30: mines history + crash rocket ---- */
+.gh{margin-top:12px;font-size:11px;color:var(--mut)}.gh>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.gh i,.crhist i{font-style:normal;font-family:var(--fh);font-size:11px;padding:3px 7px;background:rgba(255,77,94,.14);color:#ff6b7a}
+.gh i.w,.crhist i.w{background:rgba(198,255,61,.12);color:var(--acid)}.crhist i.g{background:rgba(255,181,71,.16);color:#ffb547}
+.crwrap{display:grid;grid-template-columns:340px 1fr;gap:14px;margin-top:14px;align-items:start}
+.crwrap>*{min-width:0}
+.crstage{--c:20px;position:relative;height:440px;overflow:hidden;background:radial-gradient(120% 90% at 0% 100%,rgba(139,92,255,.18),transparent 60%),radial-gradient(90% 80% at 100% 0%,rgba(198,255,61,.08),transparent 60%),var(--p1);border:1px solid var(--line2)}
+.crstage canvas{position:absolute;inset:0;width:100%;height:100%}
+.crhist{position:absolute;left:12px;right:12px;top:10px;display:flex;gap:4px;overflow:hidden;z-index:2;font-size:11px;white-space:nowrap}
+.crrk{position:absolute;left:0;top:0;width:46px;height:46px;z-index:3;transform-origin:23px 23px;will-change:transform;filter:drop-shadow(0 0 10px rgba(198,255,61,.45))}
+.crrk svg{width:100%;height:100%}
+.crstage.fly .crf{animation:crf .12s infinite alternate}@keyframes crf{to{opacity:.45;transform:translate(-2px,2px)}}
+.crstage:not(.fly) .crf{opacity:0}
+.crm{position:absolute;left:0;right:0;top:34%;text-align:center;font-family:var(--fh);font-size:clamp(40px,8vw,76px);color:#fff;z-index:2;text-shadow:0 0 30px rgba(139,92,255,.5);pointer-events:none}
+.crm.ok{color:var(--acid)}
+.crmsg{position:absolute;left:0;right:0;top:calc(34% + clamp(52px,10vw,92px));text-align:center;font-size:13px;color:var(--mut);z-index:2;pointer-events:none}
+.crstage.boom .crm{color:#ff5a6a;animation:crb .5s}.crstage.boom .crrk{opacity:0;transition:opacity .3s}
+@keyframes crb{0%{transform:scale(1.25)}100%{transform:scale(1)}}
+@media(max-width:900px){.crwrap{grid-template-columns:minmax(0,1fr)}.crstage{height:320px;order:-1}}
+@media(max-width:700px){.tabbar a span{font-size:9.5px}}

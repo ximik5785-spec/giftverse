@@ -4,6 +4,9 @@
 // GET  /admin/grants (header X-Admin-Key) -> last 100 grants
 // GET  /setup  -> registers this Worker as the bot webhook (open once after deploy)
 // POST /bot    -> Telegram webhook: /start sends picture + text + "Открыть MILKEYS" button
+// GET  /admin/promos, POST /admin/promo {code,type:'ton'|'stars',val,max,exp}, POST /admin/promo/toggle {code}, POST /admin/promo/delete {code}
+// POST /admin/config {cfg} -> odds for all players; GET /config -> current odds (public)
+// POST /promo  -> body {initData | device, code}; redeems a promo code once per Telegram account (or per browser outside Telegram)
 // POST /sync   -> body {"initData": Telegram.WebApp.initData, "code": "<local ref code>"}; verifies Telegram data,
 //                 registers the user once and credits the inviter (start_param "ref_CODE") only for brand-new users.
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Key' };
@@ -41,6 +44,8 @@ async function schema(env) {
     'CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)',
     'CREATE TABLE IF NOT EXISTS grants (id INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT, ton REAL, stars INTEGER, note TEXT, created INTEGER, claimed_by TEXT, claimed INTEGER)',
     'CREATE INDEX IF NOT EXISTS grants_target ON grants (target, claimed)',
+    'CREATE TABLE IF NOT EXISTS promos (code TEXT PRIMARY KEY, type TEXT, val REAL, max INTEGER DEFAULT 0, used INTEGER DEFAULT 0, exp INTEGER DEFAULT 0, off INTEGER DEFAULT 0, created INTEGER, note TEXT)',
+    'CREATE TABLE IF NOT EXISTS promo_uses (code TEXT, uid TEXT, t INTEGER, PRIMARY KEY (code, uid))',
   ]) await env.DB.prepare(sql).run();
   schemaReady = true;
 }
@@ -65,6 +70,24 @@ async function register(env, user, wantCode, refCode) {
 const uname = (u) => (u && u.username ? '@' + String(u.username).toLowerCase() : null);
 const normTarget = (s) => { s = String(s || '').trim(); const t = s.replace(/^https?:\/\/t\.me\//i, '').replace(/^@/, ''); if (/^\d{3,15}$/.test(t)) return t; if (/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(t)) return '@' + t.toLowerCase(); return null; };
 const isAdmin = (req, env) => !!env.ADMIN_KEY && req.headers.get('X-Admin-Key') === env.ADMIN_KEY;
+const promoCode = (s) => { const c = String(s || '').trim().toUpperCase().replace(/\s+/g, ''); return /^[A-Z0-9_-]{3,24}$/.test(c) ? c : null; };
+const CFG_KEYS = ['caseRTP', 'upEdge', 'upMax', 'gar', 'contractRTP', 'minesEdge', 'freeNft', 'crashEdge', 'crashMax'];
+const readBody = async (req) => { try { return JSON.parse(await req.text()) || {}; } catch (e) { return {}; } };
+async function getCfg(env) { const r = await env.DB.prepare('SELECT v FROM settings WHERE k=?').bind('cfg').first(); if (!r) return null; try { return JSON.parse(r.v); } catch (e) { return null; } }
+// who is redeeming: verified Telegram user, or an anonymous browser id outside Telegram
+async function whoAmI(env, body) {
+  if (body.initData) {
+    const v = await verify(String(body.initData), env.BOT_TOKEN, 7 * 86400);
+    if (!v) return { error: 'bad_init_data' };
+    let user = null;
+    try { user = JSON.parse(v.get('user') || 'null'); } catch (e) {}
+    if (!user || !user.id) return { error: 'no_user' };
+    return { uid: String(user.id), user };
+  }
+  const d = String(body.device || '');
+  if (!/^[a-z0-9]{12,40}$/.test(d)) return { error: 'no_user' };
+  return { uid: 'd:' + d };
+}
 const refParam = (s) => { const m = String(s || '').match(/^ref_?([A-Za-z0-9]{3,16})$/); return m ? m[1].toUpperCase() : null; };
 
 // ---- Telegram bot ----
@@ -135,7 +158,66 @@ export default {
         const users = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
         return json({ ok: true, users: users ? users.n : 0, grants: l.results || [] });
       }
+      if (req.method === 'GET' && url.pathname === '/admin/promos') {
+        const l = await env.DB.prepare('SELECT code, type, val, max, used, exp, off, created, note FROM promos ORDER BY created DESC LIMIT 500').all();
+        return json({ ok: true, promos: l.results || [] });
+      }
+      if (req.method === 'POST' && url.pathname === '/admin/promo') {
+        const b = await readBody(req);
+        const code = promoCode(b.code);
+        if (!code) return json({ ok: false, error: 'bad_code' }, 400);
+        const type = b.type === 'stars' ? 'stars' : 'ton';
+        const val = type === 'stars' ? Math.round(Number(b.val || 0)) : Math.round(Number(b.val || 0) * 10000) / 10000;
+        if (!(val > 0 && val <= 1000000)) return json({ ok: false, error: 'bad_amount' }, 400);
+        const max = Math.max(0, Math.round(Number(b.max || 0)) || 0);
+        const exp = Math.max(0, Math.round(Number(b.exp || 0)) || 0);
+        const r = await env.DB.prepare('INSERT OR IGNORE INTO promos (code, type, val, max, used, exp, off, created, note) VALUES (?, ?, ?, ?, 0, ?, 0, ?, ?)').bind(code, type, val, max, exp, Date.now(), String(b.note || '').slice(0, 80)).run();
+        if (r.meta && r.meta.changes === 0) return json({ ok: false, error: 'code_exists' }, 409);
+        return json({ ok: true, code, type, val, max, exp });
+      }
+      if (req.method === 'POST' && url.pathname === '/admin/promo/toggle') {
+        const code = promoCode((await readBody(req)).code);
+        await env.DB.prepare('UPDATE promos SET off = 1 - COALESCE(off, 0) WHERE code=?').bind(code).run();
+        return json({ ok: true });
+      }
+      if (req.method === 'POST' && url.pathname === '/admin/promo/delete') {
+        const code = promoCode((await readBody(req)).code);
+        await env.DB.prepare('DELETE FROM promos WHERE code=?').bind(code).run();
+        await env.DB.prepare('DELETE FROM promo_uses WHERE code=?').bind(code).run();
+        return json({ ok: true });
+      }
+      if (req.method === 'POST' && url.pathname === '/admin/config') {
+        const b = await readBody(req);
+        if (!b.cfg) { await env.DB.prepare('DELETE FROM settings WHERE k=?').bind('cfg').run(); return json({ ok: true, cfg: null }); }
+        const o = {};
+        for (const k of CFG_KEYS) { const n = Number(b.cfg[k]); if (Number.isFinite(n) && n >= 0) o[k] = n; }
+        await env.DB.prepare('INSERT OR REPLACE INTO settings (k, v) VALUES (?, ?)').bind('cfg', JSON.stringify(o)).run();
+        return json({ ok: true, cfg: o });
+      }
       return json({ ok: false, error: 'not_found' }, 404);
+    }
+    if (req.method === 'GET' && url.pathname === '/config') {
+      if (!env.DB) return json({ ok: true, cfg: null });
+      await schema(env);
+      return json({ ok: true, cfg: await getCfg(env) });
+    }
+    if (req.method === 'POST' && url.pathname === '/promo') {
+      if (!env.DB || !env.BOT_TOKEN) return json({ ok: false, error: 'not_configured' }, 500);
+      await schema(env);
+      const body = await readBody(req);
+      const me = await whoAmI(env, body);
+      if (me.error) return json({ ok: false, error: me.error });
+      const code = promoCode(body.code);
+      const p = code ? await env.DB.prepare('SELECT * FROM promos WHERE code=?').bind(code).first() : null;
+      if (!p) return json({ ok: false, error: 'promo_not_found' });
+      if (p.off) return json({ ok: false, error: 'promo_off' });
+      if (p.exp && Date.now() > p.exp) return json({ ok: false, error: 'promo_expired' });
+      if (p.max && (p.used || 0) >= p.max) return json({ ok: false, error: 'promo_exhausted' });
+      const ins = await env.DB.prepare('INSERT OR IGNORE INTO promo_uses (code, uid, t) VALUES (?, ?, ?)').bind(code, me.uid, Date.now()).run();
+      if (ins.meta && ins.meta.changes === 0) return json({ ok: false, error: 'promo_used' });
+      const up = await env.DB.prepare('UPDATE promos SET used = COALESCE(used, 0) + 1 WHERE code=? AND (COALESCE(max, 0) = 0 OR COALESCE(used, 0) < max)').bind(code).run();
+      if (up.meta && up.meta.changes === 0) { await env.DB.prepare('DELETE FROM promo_uses WHERE code=? AND uid=?').bind(code, me.uid).run(); return json({ ok: false, error: 'promo_exhausted' }); }
+      return json({ ok: true, code, type: p.type === 'stars' ? 'stars' : 'ton', val: p.val });
     }
     if (req.method === 'GET') return json({ ok: true, service: 'milkeys-api', ready: !!(env.DB && env.BOT_TOKEN && env.ADMIN_KEY) });
     if (req.method !== 'POST' || url.pathname !== '/sync') return json({ ok: false, error: 'not_found' }, 404);
