@@ -593,7 +593,7 @@ const xf=x=>(+x).toFixed(2).replace('.',',');
 /* crash (rocket): the multiplier grows from ×1,00 until the rocket explodes; cash out before it does.
    Crash point: P(rocket reaches ×X) = crashEdge / X. A flying round is saved and resolved even after a reload. */
 const CR_K=.12,crM=t=>Math.exp(CR_K*Math.max(0,t));
-const CR_ROCKET='<svg viewBox="0 0 64 64"><defs><linearGradient id="crg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#dfe5f2"/><stop offset="1" stop-color="#8f9ab3"/></linearGradient><linearGradient id="crw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7ab0"/><stop offset="1" stop-color="#c2185b"/></linearGradient><radialGradient id="crp" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#c9f6ff"/><stop offset=".5" stop-color="#3dd6ff"/><stop offset="1" stop-color="#0a5a7a"/></radialGradient></defs><path d="M18 33l-10 1-6 10 13-1.5zM31 46l-1 10-10 6 1.5-13z" fill="url(#crw)"/><path d="M47 4c7-.5 13 5.5 12.5 12.5C54 28 43 38 30 45L19 34C26 21 36 10 47 4z" fill="url(#crg)" stroke="#5b6680" stroke-width="1"/><path d="M47 4c7-.5 13 5.5 12.5 12.5-3.5 1-9-1.5-12.5-5S46 7.5 47 4z" fill="url(#crw)"/><circle cx="39" cy="25" r="6" fill="url(#crp)" stroke="#273246" stroke-width="2.5"/><path d="M22 37l5 5" stroke="#5b6680" stroke-width="2"/><path d="M19 34l11 11-5 3-9-9z" fill="#4a5470"/></svg>';
+const CR_ROCKET='<img src="assets/rocket.webp?v=1" alt="MILCASE" draggable="false">';
 let cr={bet:1,auto:2,tick:0,raf:0};
 const crFix=x=>Math.max(.1,Math.min(100000,Math.round((+x||0)*100)/100));
 function crRound(){const r=S.d.cr;return r&&r.bet>0&&r.crash>=1&&r.t0?r:null}
@@ -647,14 +647,14 @@ P.crash.mount=()=>{crStartTick();
   x.globalAlpha=1;const pad=30,top=46,gw=W-pad*2,gh=H-pad-top;
   x.strokeStyle='rgba(255,255,255,.05)';x.lineWidth=1;for(let i=1;i<5;i++){const yy=top+gh*i/5;x.beginPath();x.moveTo(pad,yy);x.lineTo(W-pad,yy);x.stroke()}
   if(r&&!fly){const left=-t;const n=Math.ceil(left);if(n!==cd){cd=n;if(n>0)SND.t(520+n*80,.09,'square',.05)}mEl.textContent=n>0?String(n):'Пуск!';mEl.style.color='#fff';msg.textContent='Старт через '+left.toFixed(1)+' c';
-   pos={ex:pad+10,ey:H-pad-6,ang:-Math.PI/4};spawn(pos.ex-8+Math.random()*6,pos.ey+4,(Math.random()-.5)*30,40+Math.random()*30,.45,6+Math.random()*4,'smoke')}
+   pos={ex:pad+18,ey:H-pad-24,ang:-Math.PI/4};spawn(pos.ex-22+Math.random()*8,pos.ey+20,(Math.random()-.5)*30,40+Math.random()*30,.45,6+Math.random()*4,'smoke')}
   else if(fly){const tMax=Math.max(6,t*1.15),mMax=Math.max(2,m*1.25),px=tt=>pad+gw*tt/tMax,py=mm=>H-pad-gh*(mm-1)/(mMax-1);
    const col=mCol(m),g=x.createLinearGradient(pad,H,W-pad,top);g.addColorStop(0,'#8b5cff');g.addColorStop(1,col);
    x.beginPath();x.moveTo(px(0),py(1));const n=48;for(let i=1;i<=n;i++){const tt=t*i/n;x.lineTo(px(tt),py(Math.min(crM(tt),r.crash)))}
    x.save();x.globalAlpha=.25;x.lineWidth=10;x.strokeStyle=g;x.lineCap='round';x.stroke();x.restore();x.lineWidth=3.5;x.strokeStyle=g;x.stroke();
    x.lineTo(px(t),H-pad);x.lineTo(px(0),H-pad);x.closePath();const fg=x.createLinearGradient(0,top,0,H);fg.addColorStop(0,'rgba(198,255,61,.16)');fg.addColorStop(1,'rgba(139,92,255,0)');x.fillStyle=fg;x.fill();
    const ex=px(t),ey=py(m),t2=Math.max(0,t-.12),ang=Math.atan2(ey-py(Math.min(crM(t2),r.crash)),Math.max(.5,ex-px(t2)));pos={ex,ey,ang};
-   const tx=ex-Math.cos(ang)*20,ty=ey-Math.sin(ang)*20,bx=-Math.cos(ang),by=-Math.sin(ang),k=1+Math.min(2,Math.log(m));
+   const tx=ex-Math.cos(ang)*32,ty=ey-Math.sin(ang)*32,bx=-Math.cos(ang),by=-Math.sin(ang),k=1+Math.min(2,Math.log(m));
    for(let i=0;i<(LOW?2:3);i++)spawn(tx,ty,bx*(90+Math.random()*80)*k+(Math.random()-.5)*50,by*(90+Math.random()*80)*k+(Math.random()-.5)*50,.28+Math.random()*.15,5+Math.random()*5,'flame');
    if(Math.random()<.6)spawn(tx,ty,bx*40+(Math.random()-.5)*30,by*40+(Math.random()-.5)*30,1.1,7,'smoke');
    const fi=Math.floor(m);if(fi>lastInt){lastInt=fi;SND.t(700+Math.min(fi,12)*70,.1,'triangle',.06);mEl.classList.remove('pop');void mEl.offsetWidth;mEl.classList.add('pop')}
@@ -666,8 +666,8 @@ P.crash.mount=()=>{crStartTick();
    if(q.kind==='smoke'){x.globalCompositeOperation='source-over';x.fillStyle=`rgba(170,175,195,${.18*f})`;x.beginPath();x.arc(q.x,q.y,q.size*(2.2-f),0,6.283);x.fill()}
    else{x.globalCompositeOperation='lighter';x.fillStyle=q.kind==='spark'?`rgba(255,255,220,${f})`:`rgba(255,${Math.round(90+150*f)},${Math.round(40*f)},${.85*f})`;x.beginPath();x.arc(q.x,q.y,q.size*(.4+f*.6),0,6.283);x.fill()}}
   x.globalCompositeOperation='source-over';
-  if(pos&&(!cr.boom||cr.boom!==boomDone||rk.style.opacity!=='0'))rk.style.transform=`translate(${pos.ex-23}px,${pos.ey-23}px) rotate(${pos.ang*180/Math.PI+45}deg)`;
-  else if(!pos)rk.style.transform=`translate(${pad-13}px,${H-pad-40}px)`};
+  if(pos&&(!cr.boom||cr.boom!==boomDone||rk.style.opacity!=='0'))rk.style.transform=`translate(${pos.ex-36}px,${pos.ey-36}px) rotate(${pos.ang*180/Math.PI+43}deg)`;
+  else if(!pos)rk.style.transform=`translate(${pad-18}px,${H-pad-60}px)`};
  const loop=now=>{draw(now);cr.raf=requestAnimationFrame(loop)};cr.raf=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(cr.raf)}};
 if(crRound())setTimeout(crStartTick,0);
 /* withdraw page (profile section) — demo platform: nothing can be withdrawn; shown honestly */

@@ -930,3 +930,8 @@ img{-webkit-user-drag:none}
 @media(pointer:coarse),(max-width:760px){.case.cs3{border-radius:16px;padding:10px 8px 10px}.case.cs3 h3{font-size:12.5px}.case.cs3 .pr{font-size:12px;padding:6px 10px}.case.cs3 img.mn{animation:none!important}}
 /* case page hero: gifts without the pattern background */
 .chero .pat{display:none}
+
+/* v34: MILCASE rocket image */
+.crrk{width:72px;height:72px;transform-origin:36px 36px;filter:drop-shadow(0 0 12px rgba(198,255,61,.35)) drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+.crrk img{width:100%;height:100%;object-fit:contain;display:block;-webkit-user-drag:none;pointer-events:none}
+@media(max-width:900px){.crrk{width:60px;height:60px;transform-origin:30px 30px}}
