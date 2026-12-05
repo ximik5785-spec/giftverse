@@ -1,11 +1,10 @@
-// MILKEYS referrals API - Cloudflare Worker (free plan).
-// Bindings: KV namespace -> variable "DB"; secret "BOT_TOKEN" = token of @milkeys_app_bot.
-// GET  /setup  -> registers this Worker as the bot webhook (run once after deploy)
-// POST /bot    -> Telegram webhook: /start sends picture + text + Open MILKEYS button
-// POST /sync  body: {"initData": Telegram.WebApp.initData, "code": "<local ref code>"}
-// Verifies Telegram initData, registers the user once, and credits the inviter
-// (start_param "ref_CODE") only the first time a Telegram user opens the app.
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+// MILKEYS server - Cloudflare Worker (free plan) + D1 database.
+// Bindings: D1 database -> variable "DB"; secret "BOT_TOKEN" (token of @milkeys_app_bot).
+// GET  /setup  -> registers this Worker as the bot webhook (open once after deploy)
+// POST /bot    -> Telegram webhook: /start sends picture + text + "Открыть MILKEYS" button
+// POST /sync   -> body {"initData": Telegram.WebApp.initData, "code": "<local ref code>"}; verifies Telegram data,
+//                 registers the user once and credits the inviter (start_param "ref_CODE") only for brand-new users.
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Key' };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8' } });
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -29,11 +28,39 @@ async function verify(initData, token, maxAgeSec = 86400) {
 const clean = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
 function genCode() {
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const r = crypto.getRandomValues(new Uint8Array(8));
-  return [...r].map((x) => A[x % A.length]).join('');
+  return [...crypto.getRandomValues(new Uint8Array(8))].map((x) => A[x % A.length]).join('');
 }
+let schemaReady = false;
+async function schema(env) {
+  if (schemaReady) return;
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS users (uid TEXT PRIMARY KEY, code TEXT UNIQUE, ref_by TEXT, name TEXT, created INTEGER, state TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS refs (code TEXT, uid TEXT, name TEXT, t INTEGER, PRIMARY KEY (code, uid))'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)'),
+  ]);
+  schemaReady = true;
+}
+const userName = (u) => String((u && (u.first_name || u.username)) || 'Друг').slice(0, 32);
+// registers a brand-new Telegram user; credits the inviter if refCode belongs to someone else
+async function register(env, user, wantCode, refCode) {
+  const uid = String(user.id);
+  let code = clean(wantCode);
+  if (code.length < 4 || (await env.DB.prepare('SELECT 1 FROM users WHERE code=?').bind(code).first())) {
+    do { code = genCode(); } while (await env.DB.prepare('SELECT 1 FROM users WHERE code=?').bind(code).first());
+  }
+  let refBy = null;
+  if (refCode) {
+    const owner = await env.DB.prepare('SELECT uid FROM users WHERE code=?').bind(refCode).first();
+    if (owner && owner.uid !== uid) refBy = refCode;
+  }
+  const ins = await env.DB.prepare('INSERT OR IGNORE INTO users (uid, code, ref_by, name, created) VALUES (?, ?, ?, ?, ?)').bind(uid, code, refBy, userName(user), Date.now()).run();
+  const created = ins && ins.meta ? ins.meta.changes > 0 : true;
+  if (created && refBy) await env.DB.prepare('INSERT OR IGNORE INTO refs (code, uid, name, t) VALUES (?, ?, ?, ?)').bind(refBy, uid, userName(user), Date.now()).run();
+  return created;
+}
+const refParam = (s) => { const m = String(s || '').match(/^ref_?([A-Za-z0-9]{3,16})$/); return m ? m[1].toUpperCase() : null; };
 
-// ---- Telegram bot: /start -> picture + text + "Open MILKEYS" button ----
+// ---- Telegram bot ----
 const SITE = 'https://ximik5785-spec.github.io/giftverse/';
 const START_PHOTO = SITE + 'assets/bot-start.jpg';
 const START_TEXT = '<b>MILKEYS</b> — кейсы с подарками Telegram\n\n' +
@@ -45,41 +72,32 @@ async function tg(env, method, body) {
   const r = await fetch('https://api.telegram.org/bot' + env.BOT_TOKEN + '/' + method, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   return r.json();
 }
-async function creditRefOnStart(env, user, payload) {
-  const m = String(payload || '').match(/^ref_?([A-Za-z0-9]{3,16})$/);
-  if (!m || !env.DB || !user || !user.id) return;
-  const uid = String(user.id);
-  if (await env.DB.get('t:' + uid)) return; // only brand-new users count
-  const ref = m[1].toUpperCase();
-  const owner = await env.DB.get('c:' + ref);
-  let code = genCode();
-  while (await env.DB.get('c:' + code)) code = genCode();
-  await env.DB.put('t:' + uid, code);
-  await env.DB.put('c:' + code, uid);
-  if (owner && owner !== uid) {
-    const n = String(user.first_name || user.username || 'Друг').slice(0, 32);
-    await env.DB.put('r:' + ref + ':' + uid, '1', { metadata: { n, t: Date.now() } });
-    await env.DB.put('b:' + uid, ref);
-  }
-}
 async function handleUpdate(env, upd) {
   const msg = upd && upd.message;
-  if (!msg || !msg.chat || msg.chat.type !== 'private') return;
+  if (!msg || !msg.chat || msg.chat.type !== 'private' || !msg.from) return;
   const text = String(msg.text || '');
-  const payload = text.startsWith('/start') ? text.slice(6).trim() : '';
-  if (payload) { try { await creditRefOnStart(env, msg.from, payload); } catch (e) {} }
+  const ref = text.startsWith('/start') ? refParam(text.slice(6).trim()) : null;
+  if (ref) {
+    try {
+      await schema(env);
+      const known = await env.DB.prepare('SELECT 1 FROM users WHERE uid=?').bind(String(msg.from.id)).first();
+      if (!known) await register(env, msg.from, '', ref);
+    } catch (e) {}
+  }
   const kb = { inline_keyboard: [[{ text: 'Открыть MILKEYS', web_app: { url: SITE } }]] };
   const r = await tg(env, 'sendPhoto', { chat_id: msg.chat.id, photo: START_PHOTO, caption: START_TEXT, parse_mode: 'HTML', reply_markup: kb });
   if (!r || !r.ok) await tg(env, 'sendMessage', { chat_id: msg.chat.id, text: START_TEXT, parse_mode: 'HTML', reply_markup: kb });
 }
+
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url);
     if (req.method === 'GET' && url.pathname === '/setup') {
       if (!env.BOT_TOKEN) return json({ ok: false, error: 'no BOT_TOKEN' }, 500);
+      if (env.DB) await schema(env);
       const r = await tg(env, 'setWebhook', { url: url.origin + '/bot', secret_token: await hookSecret(env.BOT_TOKEN), allowed_updates: ['message'], drop_pending_updates: true });
-      return json({ ok: !!(r && r.ok), webhook: url.origin + '/bot', telegram: r });
+      return json({ ok: !!(r && r.ok), db: !!env.DB, webhook: url.origin + '/bot', telegram: r });
     }
     if (req.method === 'POST' && url.pathname === '/bot') {
       if (!env.BOT_TOKEN || req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== (await hookSecret(env.BOT_TOKEN))) return new Response('forbidden', { status: 403 });
@@ -91,6 +109,7 @@ export default {
     if (req.method === 'GET') return json({ ok: true, service: 'milkeys-api', ready: !!(env.DB && env.BOT_TOKEN) });
     if (req.method !== 'POST' || url.pathname !== '/sync') return json({ ok: false, error: 'not_found' }, 404);
     if (!env.DB || !env.BOT_TOKEN) return json({ ok: false, error: 'not_configured' }, 500);
+    await schema(env);
     let body;
     try { body = JSON.parse(await req.text()); } catch (e) { return json({ ok: false, error: 'bad_json' }, 400); }
     const v = await verify(String(body.initData || ''), env.BOT_TOKEN);
@@ -99,35 +118,14 @@ export default {
     try { user = JSON.parse(v.get('user') || 'null'); } catch (e) {}
     if (!user || !user.id) return json({ ok: false, error: 'no_user' }, 400);
     const uid = String(user.id);
-    let code = await env.DB.get('t:' + uid);
-    let invitedBy = await env.DB.get('b:' + uid);
+    let row = await env.DB.prepare('SELECT code, ref_by FROM users WHERE uid=?').bind(uid).first();
     let isNew = false;
-    if (!code) {
-      isNew = true;
-      code = clean(body.code);
-      if (code.length < 4 || (await env.DB.get('c:' + code))) code = genCode();
-      await env.DB.put('t:' + uid, code);
-      await env.DB.put('c:' + code, uid);
-      const m = String(v.get('start_param') || '').match(/^ref_?([A-Za-z0-9]{3,16})$/);
-      if (m) {
-        const ref = m[1].toUpperCase();
-        const owner = await env.DB.get('c:' + ref);
-        if (owner && owner !== uid) {
-          const n = String(user.first_name || user.username || 'Друг').slice(0, 32);
-          await env.DB.put('r:' + ref + ':' + uid, '1', { metadata: { n, t: Date.now() } });
-          await env.DB.put('b:' + uid, ref);
-          invitedBy = ref;
-        }
-      }
+    if (!row) {
+      isNew = await register(env, user, body.code, refParam(v.get('start_param')));
+      row = await env.DB.prepare('SELECT code, ref_by FROM users WHERE uid=?').bind(uid).first();
     }
-    const refs = [];
-    let cursor;
-    do {
-      const l = await env.DB.list({ prefix: 'r:' + code + ':', cursor });
-      l.keys.forEach((k) => refs.push({ n: (k.metadata && k.metadata.n) || 'Друг', t: (k.metadata && k.metadata.t) || 0 }));
-      cursor = l.list_complete ? null : l.cursor;
-    } while (cursor);
-    refs.sort((a, b) => a.t - b.t);
-    return json({ ok: true, code, invitedBy: invitedBy || null, isNew, refs });
+    const list = await env.DB.prepare('SELECT name, t FROM refs WHERE code=? ORDER BY t').bind(row.code).all();
+    const refs = (list.results || []).map((r) => ({ n: r.name, t: r.t }));
+    return json({ ok: true, code: row.code, invitedBy: row.ref_by || null, isNew, refs });
   },
 };
