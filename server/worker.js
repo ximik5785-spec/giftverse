@@ -1,5 +1,7 @@
 // MILKEYS server - Cloudflare Worker (free plan) + D1 database.
-// Bindings: D1 database -> variable "DB"; secret "BOT_TOKEN" (token of @milkeys_app_bot).
+// Bindings: D1 database -> variable "DB"; secrets "BOT_TOKEN" (token of @milkeys_app_bot) and "ADMIN_KEY" (admin panel key).
+// POST /admin/grant  (header X-Admin-Key) body {"to":"@username or Telegram ID","ton":10,"note":"..."} -> TON delivered on the player's next /sync
+// GET  /admin/grants (header X-Admin-Key) -> last 100 grants
 // GET  /setup  -> registers this Worker as the bot webhook (open once after deploy)
 // POST /bot    -> Telegram webhook: /start sends picture + text + "Открыть MILKEYS" button
 // POST /sync   -> body {"initData": Telegram.WebApp.initData, "code": "<local ref code>"}; verifies Telegram data,
@@ -33,11 +35,13 @@ function genCode() {
 let schemaReady = false;
 async function schema(env) {
   if (schemaReady) return;
-  await env.DB.batch([
-    env.DB.prepare('CREATE TABLE IF NOT EXISTS users (uid TEXT PRIMARY KEY, code TEXT UNIQUE, ref_by TEXT, name TEXT, created INTEGER, state TEXT)'),
-    env.DB.prepare('CREATE TABLE IF NOT EXISTS refs (code TEXT, uid TEXT, name TEXT, t INTEGER, PRIMARY KEY (code, uid))'),
-    env.DB.prepare('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)'),
-  ]);
+  for (const sql of [
+    'CREATE TABLE IF NOT EXISTS users (uid TEXT PRIMARY KEY, code TEXT UNIQUE, ref_by TEXT, name TEXT, username TEXT, created INTEGER, seen INTEGER, state TEXT)',
+    'CREATE TABLE IF NOT EXISTS refs (code TEXT, uid TEXT, name TEXT, t INTEGER, PRIMARY KEY (code, uid))',
+    'CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)',
+    'CREATE TABLE IF NOT EXISTS grants (id INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT, ton REAL, note TEXT, created INTEGER, claimed_by TEXT, claimed INTEGER)',
+    'CREATE INDEX IF NOT EXISTS grants_target ON grants (target, claimed)',
+  ]) await env.DB.prepare(sql).run();
   schemaReady = true;
 }
 const userName = (u) => String((u && (u.first_name || u.username)) || 'Друг').slice(0, 32);
@@ -53,11 +57,14 @@ async function register(env, user, wantCode, refCode) {
     const owner = await env.DB.prepare('SELECT uid FROM users WHERE code=?').bind(refCode).first();
     if (owner && owner.uid !== uid) refBy = refCode;
   }
-  const ins = await env.DB.prepare('INSERT OR IGNORE INTO users (uid, code, ref_by, name, created) VALUES (?, ?, ?, ?, ?)').bind(uid, code, refBy, userName(user), Date.now()).run();
+  const ins = await env.DB.prepare('INSERT OR IGNORE INTO users (uid, code, ref_by, name, username, created, seen) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(uid, code, refBy, userName(user), uname(user), Date.now(), Date.now()).run();
   const created = ins && ins.meta ? ins.meta.changes > 0 : true;
   if (created && refBy) await env.DB.prepare('INSERT OR IGNORE INTO refs (code, uid, name, t) VALUES (?, ?, ?, ?)').bind(refBy, uid, userName(user), Date.now()).run();
   return created;
 }
+const uname = (u) => (u && u.username ? '@' + String(u.username).toLowerCase() : null);
+const normTarget = (s) => { s = String(s || '').trim(); const t = s.replace(/^https?:\/\/t\.me\//i, '').replace(/^@/, ''); if (/^\d{3,15}$/.test(t)) return t; if (/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(t)) return '@' + t.toLowerCase(); return null; };
+const isAdmin = (req, env) => !!env.ADMIN_KEY && req.headers.get('X-Admin-Key') === env.ADMIN_KEY;
 const refParam = (s) => { const m = String(s || '').match(/^ref_?([A-Za-z0-9]{3,16})$/); return m ? m[1].toUpperCase() : null; };
 
 // ---- Telegram bot ----
@@ -106,7 +113,30 @@ export default {
       try { await handleUpdate(env, upd); } catch (e) {}
       return new Response('ok');
     }
-    if (req.method === 'GET') return json({ ok: true, service: 'milkeys-api', ready: !!(env.DB && env.BOT_TOKEN) });
+    if (url.pathname.startsWith('/admin/')) {
+      if (!env.DB) return json({ ok: false, error: 'not_configured' }, 500);
+      if (!isAdmin(req, env)) return json({ ok: false, error: 'bad_admin_key' }, 401);
+      await schema(env);
+      if (req.method === 'POST' && url.pathname === '/admin/grant') {
+        let b = {};
+        try { b = JSON.parse(await req.text()); } catch (e) {}
+        const target = normTarget(b.to);
+        const ton = Math.round(Number(b.ton) * 100) / 100;
+        if (!target) return json({ ok: false, error: 'bad_target' }, 400);
+        if (!(ton > 0 && ton <= 1000000)) return json({ ok: false, error: 'bad_amount' }, 400);
+        const note = String(b.note || '').slice(0, 80);
+        await env.DB.prepare('INSERT INTO grants (target, ton, note, created) VALUES (?, ?, ?, ?)').bind(target, ton, note, Date.now()).run();
+        const known = target.startsWith('@') ? await env.DB.prepare('SELECT uid, name FROM users WHERE username=?').bind(target).first() : await env.DB.prepare('SELECT uid, name FROM users WHERE uid=?').bind(target).first();
+        return json({ ok: true, target, ton, known: !!known, name: known ? known.name : null });
+      }
+      if (req.method === 'GET' && url.pathname === '/admin/grants') {
+        const l = await env.DB.prepare('SELECT g.id, g.target, g.ton, g.note, g.created, g.claimed, g.claimed_by, u.name, u.username FROM grants g LEFT JOIN users u ON u.uid = g.claimed_by ORDER BY g.id DESC LIMIT 100').all();
+        const users = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
+        return json({ ok: true, users: users ? users.n : 0, grants: l.results || [] });
+      }
+      return json({ ok: false, error: 'not_found' }, 404);
+    }
+    if (req.method === 'GET') return json({ ok: true, service: 'milkeys-api', ready: !!(env.DB && env.BOT_TOKEN && env.ADMIN_KEY) });
     if (req.method !== 'POST' || url.pathname !== '/sync') return json({ ok: false, error: 'not_found' }, 404);
     if (!env.DB || !env.BOT_TOKEN) return json({ ok: false, error: 'not_configured' }, 500);
     await schema(env);
@@ -124,8 +154,17 @@ export default {
       isNew = await register(env, user, body.code, refParam(v.get('start_param')));
       row = await env.DB.prepare('SELECT code, ref_by FROM users WHERE uid=?').bind(uid).first();
     }
+    const un = uname(user);
+    await env.DB.prepare('UPDATE users SET name=?, username=?, seen=? WHERE uid=?').bind(userName(user), un, Date.now(), uid).run();
+    // TON granted by the admin to this Telegram ID or @username: claim each grant exactly once
+    const pend = await env.DB.prepare('SELECT id, ton, note FROM grants WHERE claimed IS NULL AND (target=? OR target=?) ORDER BY id').bind(uid, un || '-').all();
+    const grants = [];
+    for (const g of pend.results || []) {
+      const r = await env.DB.prepare('UPDATE grants SET claimed=?, claimed_by=? WHERE id=? AND claimed IS NULL').bind(Date.now(), uid, g.id).run();
+      if (!r.meta || r.meta.changes > 0) grants.push({ id: g.id, ton: g.ton, note: g.note || '' });
+    }
     const list = await env.DB.prepare('SELECT name, t FROM refs WHERE code=? ORDER BY t').bind(row.code).all();
     const refs = (list.results || []).map((r) => ({ n: r.name, t: r.t }));
-    return json({ ok: true, code: row.code, invitedBy: row.ref_by || null, isNew, refs });
+    return json({ ok: true, code: row.code, invitedBy: row.ref_by || null, isNew, refs, grants });
   },
 };
