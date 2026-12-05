@@ -863,3 +863,43 @@ img{-webkit-user-drag:none}
 @keyframes crb{0%{transform:scale(1.25)}100%{transform:scale(1)}}
 @media(max-width:900px){.crwrap{grid-template-columns:minmax(0,1fr)}.crstage{height:320px;order:-1}}
 @media(max-width:700px){.tabbar a span{font-size:9.5px}}
+
+/* ---- v31: case cards redesign ---- */
+.case.cs2{padding:1.5px;background:linear-gradient(160deg,color-mix(in srgb,var(--k1) 75%,transparent),rgba(255,255,255,.06) 40%,color-mix(in srgb,var(--k1) 35%,transparent))}
+.case.cs2 .in{background:linear-gradient(180deg,color-mix(in srgb,var(--k2) 30%,var(--p1)),var(--p1) 60%)}
+.case.cs2 .aura{position:absolute;left:50%;top:56%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--k1) 55%,transparent),transparent 65%);opacity:.75;transition:opacity .4s,transform .6s var(--ease)}
+.case.cs2:hover .aura{opacity:1;transform:translate(-50%,-50%) scale(1.15)}
+.case.cs2 .comp img{transition:transform .5s var(--ease)}
+.case.cs2 .bdg{border-radius:0;backdrop-filter:none;background:rgba(5,6,10,.7)}
+.case.cs2 .free{background:var(--k1);color:#05060a;font-weight:700}
+.case.cs2 .bt{border-top:1px solid color-mix(in srgb,var(--k1) 45%,transparent);padding:10px 11px 11px}
+.case.cs2 .rng{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--mut);margin-top:6px;font-family:var(--fm)}
+.case.cs2 .rng span:first-child{color:var(--k1)}
+.case.cs2 .cbuy{display:flex;align-items:center;justify-content:space-between;margin-top:9px;padding:8px 10px;background:color-mix(in srgb,var(--k1) 14%,transparent);border:1px solid color-mix(in srgb,var(--k1) 40%,transparent);font-size:11px;text-transform:uppercase;letter-spacing:.06em;transition:background .25s,color .25s}
+.case.cs2 .cbuy b{font-family:var(--fh);font-weight:400;font-size:13px;color:#fff;letter-spacing:0}
+.case.cs2:hover .cbuy{background:var(--k1);color:#05060a}.case.cs2:hover .cbuy b{color:#05060a}
+.case.cs2:active{transform:scale(.97)!important;transition:transform .12s}
+@media(hover:hover){.case.cs2:hover .comp img:nth-child(1){transform:scale(1.1) translateY(-8px)}}
+.case.cs2 .comp img:nth-child(1){animation:csfl 5s ease-in-out infinite}
+@keyframes csfl{0%,100%{translate:0 0}50%{translate:0 -5px}}
+/* opening: impact + win glow */
+.opening.hit .reel{animation:ohit .45s cubic-bezier(.3,.7,.4,1)}
+@keyframes ohit{0%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-3px)}100%{transform:none}}
+.opening.hit:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--wc2,#fff) 45%,transparent),transparent 60%);animation:oflash 1s ease-out forwards}
+@keyframes oflash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+.opening .rc.win{box-shadow:0 0 0 2px var(--tc),0 0 50px color-mix(in srgb,var(--tc) 70%,transparent)}
+.opening .rc.win img{animation:wpop 1s var(--ease) both}
+@keyframes wpop{0%{transform:scale(1)}40%{transform:scale(1.25) rotate(-6deg)}100%{transform:scale(1.12)}}
+/* crash: multiplier pop */
+.crm.pop{animation:crpop .35s var(--ease)}@keyframes crpop{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+.crrk{transition:opacity .25s}
+/* ---- performance: phones and Telegram WebView ---- */
+.it,.case{content-visibility:auto;contain-intrinsic-size:auto 260px}
+@media(pointer:coarse),(max-width:760px){
+ *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ .bob,.flo,.case.cs2 .comp img:nth-child(1),.rays,.pat,.snow,.drift,[class*="spin"]{animation:none!important}
+ .case .comp img,.it img{filter:none!important}
+ .case.cs2 .aura{transition:none}
+ .hero .flo .bob img{filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))!important}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
