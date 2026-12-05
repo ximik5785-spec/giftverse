@@ -39,7 +39,7 @@ async function schema(env) {
     'CREATE TABLE IF NOT EXISTS users (uid TEXT PRIMARY KEY, code TEXT UNIQUE, ref_by TEXT, name TEXT, username TEXT, created INTEGER, seen INTEGER, state TEXT)',
     'CREATE TABLE IF NOT EXISTS refs (code TEXT, uid TEXT, name TEXT, t INTEGER, PRIMARY KEY (code, uid))',
     'CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)',
-    'CREATE TABLE IF NOT EXISTS grants (id INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT, ton REAL, note TEXT, created INTEGER, claimed_by TEXT, claimed INTEGER)',
+    'CREATE TABLE IF NOT EXISTS grants (id INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT, ton REAL, stars INTEGER, note TEXT, created INTEGER, claimed_by TEXT, claimed INTEGER)',
     'CREATE INDEX IF NOT EXISTS grants_target ON grants (target, claimed)',
   ]) await env.DB.prepare(sql).run();
   schemaReady = true;
@@ -121,16 +121,17 @@ export default {
         let b = {};
         try { b = JSON.parse(await req.text()); } catch (e) {}
         const target = normTarget(b.to);
-        const ton = Math.round(Number(b.ton) * 100) / 100;
+        const ton = Math.round(Number(b.ton || 0) * 100) / 100;
+        const stars = Math.round(Number(b.stars || 0));
         if (!target) return json({ ok: false, error: 'bad_target' }, 400);
-        if (!(ton > 0 && ton <= 1000000)) return json({ ok: false, error: 'bad_amount' }, 400);
+        if (!(ton >= 0 && ton <= 1000000 && stars >= 0 && stars <= 10000000 && ton + stars > 0)) return json({ ok: false, error: 'bad_amount' }, 400);
         const note = String(b.note || '').slice(0, 80);
-        await env.DB.prepare('INSERT INTO grants (target, ton, note, created) VALUES (?, ?, ?, ?)').bind(target, ton, note, Date.now()).run();
+        await env.DB.prepare('INSERT INTO grants (target, ton, stars, note, created) VALUES (?, ?, ?, ?, ?)').bind(target, ton, stars, note, Date.now()).run();
         const known = target.startsWith('@') ? await env.DB.prepare('SELECT uid, name FROM users WHERE username=?').bind(target).first() : await env.DB.prepare('SELECT uid, name FROM users WHERE uid=?').bind(target).first();
-        return json({ ok: true, target, ton, known: !!known, name: known ? known.name : null });
+        return json({ ok: true, target, ton, stars, known: !!known, name: known ? known.name : null });
       }
       if (req.method === 'GET' && url.pathname === '/admin/grants') {
-        const l = await env.DB.prepare('SELECT g.id, g.target, g.ton, g.note, g.created, g.claimed, g.claimed_by, u.name, u.username FROM grants g LEFT JOIN users u ON u.uid = g.claimed_by ORDER BY g.id DESC LIMIT 100').all();
+        const l = await env.DB.prepare('SELECT g.id, g.target, g.ton, g.stars, g.note, g.created, g.claimed, g.claimed_by, u.name, u.username FROM grants g LEFT JOIN users u ON u.uid = g.claimed_by ORDER BY g.id DESC LIMIT 100').all();
         const users = await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first();
         return json({ ok: true, users: users ? users.n : 0, grants: l.results || [] });
       }
@@ -157,11 +158,11 @@ export default {
     const un = uname(user);
     await env.DB.prepare('UPDATE users SET name=?, username=?, seen=? WHERE uid=?').bind(userName(user), un, Date.now(), uid).run();
     // TON granted by the admin to this Telegram ID or @username: claim each grant exactly once
-    const pend = await env.DB.prepare('SELECT id, ton, note FROM grants WHERE claimed IS NULL AND (target=? OR target=?) ORDER BY id').bind(uid, un || '-').all();
+    const pend = await env.DB.prepare('SELECT id, ton, stars, note FROM grants WHERE claimed IS NULL AND (target=? OR target=?) ORDER BY id').bind(uid, un || '-').all();
     const grants = [];
     for (const g of pend.results || []) {
       const r = await env.DB.prepare('UPDATE grants SET claimed=?, claimed_by=? WHERE id=? AND claimed IS NULL').bind(Date.now(), uid, g.id).run();
-      if (!r.meta || r.meta.changes > 0) grants.push({ id: g.id, ton: g.ton, note: g.note || '' });
+      if (!r.meta || r.meta.changes > 0) grants.push({ id: g.id, ton: g.ton || 0, stars: g.stars || 0, note: g.note || '' });
     }
     const list = await env.DB.prepare('SELECT name, t FROM refs WHERE code=? ORDER BY t').bind(row.code).all();
     const refs = (list.results || []).map((r) => ({ n: r.name, t: r.t }));
